@@ -25,6 +25,11 @@
 .bar-track i.granted,.step-key.granted { background: #39846a; }
 .bar-track i.denied,.step-key.denied { background: #637fbe; }
 .bar-track i.withdrawn,.step-key.withdrawn { background: #c8813c; }
+.bar-track i.excluded,.step-key.excluded { background: #8756a2; }
+.step-volume-track i.submitted,.step-key.submitted { background: #b6c8dc; }
+.step-volume-track i.estimated,.step-key.estimated {
+  background: repeating-linear-gradient(135deg, #9fb3cb 0 3px, #dce5ee 3px 6px);
+}
 #step-prob-ring { background: radial-gradient(circle at center,#fff 0 58%,transparent 59%), conic-gradient(#39846a var(--step-probability,0%),#eef2f5 0); }
 #step-prob-ring strong { position: relative; }
 .step-heat td:not(:first-child) { text-align: center; }
@@ -168,6 +173,9 @@ body[data-view=history] .call-summary .call-facts { display: grid; }
 .step-composition-row, .step-outcome-row { margin-bottom: 14px; }
 .step-composition-row .bar-track, .step-outcome-row .bar-track { margin-top: 5px; }
 
-.step-participation-rate { min-width: 115px; }
-.step-participation-rate .bar-track { height: 8px; margin-top: 5px; }
+.step-volume-chart { display: grid; gap: 12px; margin: 14px 0 20px; }
+.step-volume-chart[hidden] { display: none; }
+.step-volume-track { position: relative; height: 12px; margin-top: 5px; }
+.step-volume-track i { position: absolute; inset: 0 auto 0 0; min-width: 0; }
+#by-participation td small { display: block; color: var(--muted); }
 #by-participation .step-rule-sources small { flex-basis: 100%; color: var(--muted); }

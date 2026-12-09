@@ -7,9 +7,9 @@
   <link rel="icon" href="../../assets/favicon-conasoc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/cbi-page-guard.css">
   <link rel="stylesheet" href="../assets/paid-aragon-dashboard.css?v=20261123-3">
-  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261209-10">
+  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261209-11">
   <script defer src="../assets/cbi-data-workspace.js?v=20261110"></script>
-  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261209-10"></script>
+  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261209-12"></script>
   <script type="module" src="../assets/cbi-page-guard.js?v=20261110"></script>
 </head>
 <body data-cbi-protected data-cbi-access-code="INNTERCONECTA-STEP">
@@ -201,23 +201,36 @@
       </div>
       <p class="muted" id="history-status" role="status">Cargando el histórico…</p>
       <div class="kpis" id="history-kpis"></div>
+      <section class="card" id="historical-participation" aria-labelledby="participation-title" hidden>
+        <div class="panel-heading"><h2 id="participation-title">Solicitudes y proyectos aprobados</h2><span>Totales por convocatoria</span></div>
+        <p class="small muted">Se aplican los filtros de convocatoria y programa. La tasa divide los proyectos aprobados entre las solicitudes de cada edición.</p>
+        <div class="step-bar-labels" id="participation-legend">
+          <span><i class="step-key submitted" aria-hidden="true"></i> Solicitudes</span>
+          <span><i class="step-key granted" aria-hidden="true"></i> Aprobados</span>
+          <span><i class="step-key submitted estimated" aria-hidden="true"></i> Solicitudes estimadas</span>
+        </div>
+        <div id="participation-chart" class="step-volume-chart"></div>
+        <div class="table-scroll"><table class="step-table" aria-labelledby="participation-title">
+          <thead><tr><th scope="col">Edición</th><th scope="col">Solicitudes</th><th scope="col">Aprobados</th><th scope="col">Tasa de aprobación</th><th scope="col">Expedientes identificados</th><th scope="col">Fuentes y alcance</th></tr></thead>
+          <tbody id="by-participation"></tbody>
+        </table></div>
+        <details id="participation-regional" hidden>
+          <summary>Desglose territorial de 2011 y 2013</summary>
+          <div class="table-scroll"><table class="step-table" aria-label="Solicitudes y concesiones por comunidad">
+            <thead><tr><th scope="col">Edición</th><th scope="col">Comunidad</th><th scope="col">Solicitudes</th><th scope="col">Concesiones</th><th scope="col">Tasa de concesión</th></tr></thead>
+            <tbody id="by-participation-region"></tbody>
+          </table></div>
+        </details>
+      </section>
       <div class="charts-grid">
-        <section class="card score-distribution"><p class="eyebrow">COMPETENCIA</p><h3>Distribución de puntuaciones</h3><div id="by-score" class="competition-chart"></div><div id="by-score-summary" class="step-chart-summary"></div></section>
+        <section class="card score-distribution"><p class="eyebrow">COMPETENCIA</p><h3>Distribución de puntuaciones</h3><div id="by-score" class="competition-chart"></div><div id="by-score-summary" class="step-chart-summary"></div><p class="small muted">Selecciona una edición para interpretar las notas con sus criterios y su cobertura.</p></section>
         <section class="card"><h3>Ayuda concedida por año</h3><div id="by-year" class="bar-chart"></div></section>
-        <section class="card"><h3>Resultados de los expedientes</h3><div id="by-outcome" class="bar-chart"></div></section>
+        <section class="card"><h3>Resultados de los expedientes</h3><p class="small muted">Porcentajes sobre los expedientes de la selección.</p><div id="by-outcome" class="bar-chart"></div></section>
         <section class="card scatter-card"><div class="heading"><h3>Puntuación y ayuda concedida</h3><span class="small muted">Concesiones con nota publicada</span></div><div id="by-scatter" class="competition-chart"></div></section>
       </div>
       <section class="history-comparisons">
         <article class="card"><div class="panel-heading"><h2>Mapa de calor de puntuaciones</h2><span>Tramos de 10 puntos</span></div><div id="by-heat" class="table-scroll"></div></article>
         <article class="card"><div class="panel-heading"><h2>Composición por convocatoria</h2><span>Expedientes incorporados</span></div><div id="by-composition" class="bar-chart"></div><p class="small muted">El corte observado es la menor nota publicada entre los concedidos de la selección. Puede variar por territorio y filtros.</p></article>
-      </section>
-      <section class="card" id="historical-participation" aria-labelledby="participation-title" hidden>
-        <div class="panel-heading"><h2 id="participation-title">Solicitudes y proyectos aprobados</h2><span>Totales por convocatoria</span></div>
-        <p class="small muted">Los totales proceden de informes y resoluciones. Las barras expresan el porcentaje de aprobados sobre las solicitudes de la edición.</p>
-        <div class="table-scroll"><table class="step-table" aria-labelledby="participation-title">
-          <thead><tr><th scope="col">Edición</th><th scope="col">Solicitudes</th><th scope="col">Aprobados</th><th scope="col">Tasa de aprobación</th><th scope="col">Fuentes</th></tr></thead>
-          <tbody id="by-participation"></tbody>
-        </table></div>
       </section>
       <section class="history-comparisons" aria-label="Colaboración territorial">
         <article class="card"><div class="panel-heading"><h2>Participación por comunidad</h2><span>Proyectos concedidos</span></div><div id="by-region" class="bar-chart"></div><p class="small muted">Un proyecto puede aparecer en varias CCAA.</p></article>
@@ -233,7 +246,7 @@
       </section>
       <details class="card coverage">
         <summary>Cobertura, fuentes y calidad de los datos</summary>
-        <p class="muted">En 2011 y 2013 se conoce la comunidad de la convocatoria. Las CCAA de los consorcios proceden del cruce con el CDTI. Las fuentes más antiguas publican concesiones y STEP 2025 también incorpora desestimaciones y desistimientos de la resolución definitiva.</p>
+        <p class="muted">En 2011 y 2013 consta la comunidad de la convocatoria. Las CCAA de los consorcios proceden de Datos Abiertos CDTI. El fichero de resoluciones complementa las bases de proyectos y de STEP 2025 con seis concesiones de 2015, las denegaciones y desistimientos de 2016, los desestimados de 2018 y las resoluciones de exclusión y desistimiento de STEP 2025.</p>
         <div class="table-scroll"><table class="step-table" aria-label="Cobertura por edición"><thead><tr><th scope="col">Año</th><th scope="col">Programa</th><th scope="col">Ámbito</th><th scope="col">Concedidos</th><th scope="col">Con CCAA CDTI</th><th scope="col">Cobertura y fuentes</th></tr></thead><tbody id="coverage"></tbody></table></div>
         <div class="download-links" id="downloads"></div>
         <a href="https://www.cdti.es/datos-abiertos-creditos-subvenciones-y-lineas">Datos abiertos del CDTI</a>

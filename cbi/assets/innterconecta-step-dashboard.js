@@ -2,7 +2,7 @@ import { boe, sources, eligibilityHelp, scoringParts, historicalTopics } from '.
 import { assess, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261209-1';
 
 import { histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261209-9';
-import { editionParticipation, editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261209-10';
+import { editionParticipation, editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261209-12';
 import { projectDetails } from './innterconecta-step-project-details.js?v=20261209-5';
 
 const get = (id) => document.getElementById(id);
@@ -530,13 +530,14 @@ function selectedRows() {
     matchesTopic(historyTopics(r), filter['history-topic']) &&
     (!filter.region || [...publishedRegions(r),r.ccaa_convocatoria].includes(filter.region)) &&
     (!filter.outcome || r.resultado === filter.outcome) &&
-    (!q || normal([caseText(r),r.titulo,r.representante,...(state.members.get(r.id_proyecto) || []).map((m) => m.entidad)].join(' ')).includes(q))
+    (!q || normal([caseText(r),r.referencia_sede,r.titulo,r.representante,r.participantes_datos_abiertos,...(state.members.get(r.id_proyecto) || []).map((m) => m.entidad)].join(' ')).includes(q))
   ).sort(order[filter.order]);
 }
 const outcomeSeries = [
   ['Concedido', 'Concedidos', 'granted', '#39846a'],
   ['Desestimado', 'Desestimados', 'denied', '#637fbe'],
   ['Desistido', 'Desistidos', 'withdrawn', '#c8813c'],
+  ['Excluido', 'Excluidos', 'excluded', '#8756a2'],
 ];
 const scoresOf = rows => rows.map(row => num(row.puntos)).filter(Number.isFinite);
 const meanScore = scores => scores.length ? scores.reduce((sum, score) => sum + score, 0) / scores.length : NaN;
@@ -568,7 +569,7 @@ function renderOutcomeBars(rows, groups) {
     fill.className = group.style;
     fill.style.width = (100 * group.count / rows.length) + '%';
     track.append(fill);
-    const average = group.scores.length ? 'Media ' + fmt.format(meanScore(group.scores)) + ' pt' : 'Sin nota publicada';
+    const average = group.scores.length ? 'Media ' + fmt.format(meanScore(group.scores)) + ' pt' : 'Sin notas incorporadas';
     const heading = make('div');
     heading.className = 'step-outcome-heading';
     heading.append(outcomeLabel(group, rows.length), make('span', average));
@@ -581,8 +582,10 @@ function renderOutcomeBars(rows, groups) {
 function renderScoreDistribution(rows, groups) {
   const scores = scoresOf(rows);
   const granted = groups.find(group => group.style === 'granted')?.scores || [];
-  const average = meanScore(scores);
-  const cut = granted.length ? Math.min(...granted) : NaN;
+  const scoredYears = new Set(rows.filter(row => Number.isFinite(num(row.puntos))).map(row => row.anio_convocatoria));
+  const singleEdition = scoredYears.size === 1;
+  const average = singleEdition ? meanScore(scores) : NaN;
+  const cut = singleEdition && granted.length ? Math.min(...granted) : NaN;
   histogram(get('by-score'), scores, [
     { value: average, label: 'Nota media', color: 'navy' },
     { value: cut, label: 'Corte observado', color: 'green', cut: true },
@@ -594,9 +597,10 @@ function renderScoreDistribution(rows, groups) {
   }
   const metrics = make('div');
   metrics.className = 'step-score-references';
-  metrics.append(make('strong', 'Media ' + fmt.format(average) + ' pt'));
+  if (singleEdition) metrics.append(make('strong', 'Media ' + fmt.format(average) + ' pt'));
+  else metrics.append(make('small', 'La media y el corte se muestran para una sola edición con puntuaciones.'));
   if (Number.isFinite(cut)) metrics.append(make('strong', 'Corte observado ' + fmt.format(cut) + ' pt'));
-  const coverage = make('small', fmt.format(scores.length) + ' de ' + fmt.format(rows.length) + ' expedientes con nota publicada');
+  const coverage = make('small', fmt.format(scores.length) + ' de ' + fmt.format(rows.length) + ' expedientes con nota incorporada');
   const legend = make('div');
   legend.className = 'step-bar-labels';
   for (const group of groups.filter(group => group.scores.length)) {
@@ -605,27 +609,62 @@ function renderScoreDistribution(rows, groups) {
   stats.replaceChildren(metrics, legend, coverage);
 }
 
-function renderEditionParticipation(year) {
-  const editions = editionParticipation.filter(edition => !year || edition.year === year);
+function renderEditionParticipation(year, program) {
+  const editions = editionParticipation.filter(edition => (
+    (!year || edition.year === year) &&
+    (!program || program === (edition.year < '2025' ? 'FEDER Innterconecta' : 'STEP'))
+  ));
   get('historical-participation').hidden = !editions.length;
-  get('by-participation').replaceChildren(...editions.map(edition => {
-    const rate = make('div');
-    rate.className = 'step-participation-rate';
-    const share = percent(edition.approved, edition.submitted);
-    rate.append(make('strong', share + (edition.estimated ? ' · orientativa' : '')));
+  const maxSubmitted = Math.max(...editionParticipation.map(edition => edition.submitted ?? 0));
+  const chart = editions.filter(edition => edition.submitted).map(edition => {
+    const row = make('div');
+    row.className = 'step-volume-row';
+    const heading = make('div');
+    heading.className = 'step-outcome-heading';
+    heading.append(
+      make('strong', edition.year),
+      make('span', fmt.format(edition.approved) + ' aprobados de ' + fmt.format(edition.submitted) +
+        ' solicitudes' + (edition.estimated ? ' estimadas' : '')),
+    );
     const track = make('div');
-    track.className = 'bar-track';
+    track.className = 'bar-track step-volume-track';
     track.setAttribute('aria-hidden', 'true');
-    const fill = make('i');
-    fill.className = 'granted';
-    fill.style.width = (100 * edition.approved / edition.submitted) + '%';
-    track.append(fill);
-    rate.append(track);
+    const submitted = make('i');
+    submitted.className = edition.estimated ? 'submitted estimated' : 'submitted';
+    submitted.style.width = (100 * edition.submitted / maxSubmitted) + '%';
+    const approved = make('i');
+    approved.className = 'granted';
+    approved.style.width = (100 * edition.approved / maxSubmitted) + '%';
+    track.append(submitted, approved);
+    row.append(heading, track);
+    return row;
+  });
+  get('participation-chart').replaceChildren(...chart);
+  get('participation-chart').hidden = !chart.length;
+  get('participation-legend').hidden = !chart.length;
+  const territories = editions.flatMap(edition => (edition.regions || []).map(([region, submitted, approved]) =>
+    cellRow([edition.year, region, fmt.format(submitted), fmt.format(approved), percent(approved, submitted)])));
+  get('participation-regional').hidden = !territories.length;
+  get('by-participation-region').replaceChildren(...territories);
+  get('by-participation').replaceChildren(...editions.map(edition => {
+    const records = state.rows.filter(row => row.anio_convocatoria === edition.year).length;
     const sources = make('div');
     sources.className = 'step-rule-sources';
     sources.append(...edition.sources.map(([label, url]) => link(url, label)));
     if (edition.note) sources.append(make('small', edition.note));
-    return cellRow([edition.year, fmt.format(edition.submitted), fmt.format(edition.approved), rate, sources]);
+    const coverage = make('div', records ? fmt.format(records) + ' en CBI' : 'Pendiente');
+    if (edition.submitted && records < edition.submitted) {
+      const gap = edition.submitted - records;
+      coverage.append(make('small', fmt.format(gap) + ' sin ficha en CBI' + (edition.estimated ? ' (estimación)' : '')));
+    }
+    return cellRow([
+      edition.year,
+      edition.submitted ? fmt.format(edition.submitted) + (edition.estimated ? ' (est.)' : '') : '—',
+      show(edition.approved),
+      edition.submitted ? percent(edition.approved, edition.submitted) + (edition.estimated ? ' (est.)' : '') : '—',
+      coverage,
+      sources,
+    ]);
   }));
 }
 
@@ -673,7 +712,7 @@ function renderComparisons(rows) {
     const grants = groups.find(group => group.style === 'granted')?.scores || [];
     const metrics = scored.length
       ? 'Media ' + fmt.format(meanScore(scored)) + ' pt · ' + (grants.length ? 'Corte observado ' + fmt.format(Math.min(...grants)) + ' pt' : 'Corte sin dato') + ' · ' + scored.length + '/' + total + ' con nota'
-      : 'Sin notas publicadas';
+      : 'Sin notas incorporadas';
     row.append(heading, track, labels, make('small', metrics));
     return row;
   });
@@ -703,7 +742,7 @@ function renderHistory() {
   renderScoreDistribution(rows, outcomes);
   scatter(get('by-scatter'),awards.map((r)=>({score:num(r.puntos),aid:num(r.subvencion_eur),name:caseText(r)})).filter((r)=>Number.isFinite(r.score)&&Number.isFinite(r.aid)), { wide: true });
   renderComparisons(rows);
-  renderEditionParticipation(get('year').value);
+  renderEditionParticipation(get('year').value, get('program').value);
   get('table-count').textContent=fmt.format(rows.length)+' expedientes';
   for(const btn of get('edition-tabs').querySelectorAll('button'))btn.setAttribute('aria-pressed',btn.dataset.year===get('year').value);
   bars('by-region',tally(awards.flatMap(publishedRegions)).sort((a,b) => b[1]-a[1]));
@@ -746,9 +785,14 @@ function openCase(r) {
     ['Presupuesto elegible',show(num(r.presupuesto_elegible_eur),eur)],['Subvención',show(num(r.subvencion_eur),eur)],
     ['CCAA',caseRegions(r)],
   ],true);
-  detail.replaceChildren(make('h3',r.titulo));
+  detail.replaceChildren();
+  if (r.titulo) detail.append(make('h3',r.titulo));
   appendTopics(detail, historyTopics(r));
   detail.append(metrics,sources);
+  if (r.referencia_sede) detail.append(make('p','Referencia en sede electrónica ' + r.referencia_sede));
+  if (r.fecha_resolucion) detail.append(make('p','Resolución publicada el ' + r.fecha_resolucion + '.'));
+  if (r.fecha_aprobacion_datos_abiertos) detail.append(make('p','Fecha de aprobación en Datos Abiertos ' + r.fecha_aprobacion_datos_abiertos));
+  if (r.participantes_datos_abiertos) detail.append(make('p','Entidades en Datos Abiertos · ' + r.participantes_datos_abiertos.split(' | ').join(', ')));
   if (r.motivo) detail.append(make('p',r.motivo));
   if (r.estado_cobertura_ccaa) detail.append(make('p',r.estado_cobertura_ccaa));
   if (r.notas_cruce) detail.append(make('p',r.notas_cruce));
@@ -764,7 +808,7 @@ function openCase(r) {
     table.createTBody().append(...members.map((m) => cellRow([m.entidad,m.rol,m.ccaa_cdti || '—',show(num(m.presupuesto_elegible_eur),eur),show(num(m.subvencion_eur),eur)])));
     wrap.append(table); detail.append(wrap);
   }
-  appendProjectResearch(detail, r.titulo, r.expediente);
+  if (r.titulo) appendProjectResearch(detail, r.titulo, r.expediente);
   get('case-dialog').showModal();
 }
 async function read(file) {
@@ -794,9 +838,9 @@ function coverageSources(row) {
   return node;
 }
 async function load() {
-  const files = ['proyectos.csv','socios.csv','pares_ccaa.csv','cobertura.csv','resultados_step_2025.csv','escenario_2027.csv'];
+  const files = ['proyectos.csv','socios.csv','pares_ccaa.csv','cobertura.csv?v=20261209-12','resultados_step_2025.csv','escenario_2027.csv','resultados_historicos_adicionales.csv?v=20261209-12'];
   const fetched = await Promise.allSettled(files.map(read));
-  const [projects, members, pairs, coverage, results, scenario] = fetched.map((r) => r.status === 'fulfilled' ? r.value : null);
+  const [projects, members, pairs, coverage, results, scenario, additionalResults] = fetched.map((r) => r.status === 'fulfilled' ? r.value : null);
   const awards = (projects?.rows || []).map((r) => ({...r,id_proyecto:r.id_proyecto || r.expediente}));
   state.results = results?.rows || [];
   state.pairs = pairs?.rows || [];
@@ -808,14 +852,22 @@ async function load() {
   state.rows = [...awards,...state.results.filter((r) => !listed.has(r.expediente)).map((r) => ({
     ...r,id_proyecto:r.expediente,anio_convocatoria:'2025',programa:'STEP',subvencion_eur:r.subvencion_concedida_eur,
   }))];
-  const historicalYears = new Set(state.rows.map((r) => r.anio_convocatoria));
+  const seen = new Set(state.rows.flatMap(row => [row.id_proyecto, row.expediente]).filter(Boolean));
+  for (const row of additionalResults?.rows || []) {
+    const id = row.id_proyecto || row.expediente;
+    if (!id || seen.has(id) || seen.has(row.expediente)) continue;
+    state.rows.push({ ...row, id_proyecto: id });
+    seen.add(id);
+    if (row.expediente) seen.add(row.expediente);
+  }
+  const historicalYears = new Set(editionParticipation.map(edition => edition.year));
   const editions = (coverage?.rows || []).filter((r) => historicalYears.has(r.anio_convocatoria));
   get('coverage').replaceChildren(...editions.map((r) => cellRow([
     r.anio_convocatoria,r.programa,r.ccaa_convocatoria || 'Plurirregional',r.proyectos_concedidos,r.proyectos_con_ccaa_cdti,
     coverageSources(r),
   ])));
   options('program',[...state.rows,...editions].map((r) => r.programa));
-  options('year',[...state.rows,...editions].map((r) => r.anio_convocatoria),true);
+  options('year',[...state.rows.map(row => row.anio_convocatoria), ...historicalYears],true);
   for(const option of get('year').options) {
     const label = option.value || 'Todos desde 2011';
     const button=make('button',label);button.type='button';button.dataset.year=option.value;
@@ -824,8 +876,8 @@ async function load() {
   }
   options('region',state.rows.flatMap((r) => [...publishedRegions(r),r.ccaa_convocatoria]));
   options('outcome',state.rows.map((r) => r.resultado));
-  const labels = ['Proyectos CSV','Entidades CSV','Pares de CCAA CSV','Cobertura CSV','Resultados STEP 2025 CSV','Escenario 2027 CSV'];
-  fetched.forEach((r,i) => addDownload(files[i],labels[i],r.value));
+  const labels = ['Proyectos CSV','Entidades CSV','Pares de CCAA CSV','Cobertura CSV','Resolución final STEP 2025 CSV','Escenario 2027 CSV','Resoluciones complementarias CSV'];
+  fetched.forEach((r,i) => addDownload(files[i].split('?')[0],labels[i],r.value));
   for (const id of ['program','year','history-topic','region','outcome','search','order']) {
     get(id).addEventListener(id === 'search' ? 'input' : 'change',() => {state.page=0;renderHistory();});
   }
