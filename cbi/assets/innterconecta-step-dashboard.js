@@ -2,7 +2,7 @@ import { boe, sources, eligibilityHelp, scoringParts, historicalTopics } from '.
 import { assess, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261209-1';
 
 import { histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261209-9';
-import { editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261209-5';
+import { editionParticipation, editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261209-10';
 import { projectDetails } from './innterconecta-step-project-details.js?v=20261209-5';
 
 const get = (id) => document.getElementById(id);
@@ -605,6 +605,30 @@ function renderScoreDistribution(rows, groups) {
   stats.replaceChildren(metrics, legend, coverage);
 }
 
+function renderEditionParticipation(year) {
+  const editions = editionParticipation.filter(edition => !year || edition.year === year);
+  get('historical-participation').hidden = !editions.length;
+  get('by-participation').replaceChildren(...editions.map(edition => {
+    const rate = make('div');
+    rate.className = 'step-participation-rate';
+    const share = percent(edition.approved, edition.submitted);
+    rate.append(make('strong', share + (edition.estimated ? ' · orientativa' : '')));
+    const track = make('div');
+    track.className = 'bar-track';
+    track.setAttribute('aria-hidden', 'true');
+    const fill = make('i');
+    fill.className = 'granted';
+    fill.style.width = (100 * edition.approved / edition.submitted) + '%';
+    track.append(fill);
+    rate.append(track);
+    const sources = make('div');
+    sources.className = 'step-rule-sources';
+    sources.append(...edition.sources.map(([label, url]) => link(url, label)));
+    if (edition.note) sources.append(make('small', edition.note));
+    return cellRow([edition.year, fmt.format(edition.submitted), fmt.format(edition.approved), rate, sources]);
+  }));
+}
+
 function renderComparisons(rows) {
   const editions=tally(rows.map((r)=>r.anio_convocatoria)).sort(([a],[b])=>a.localeCompare(b));
   const scored=rows.filter((r)=>Number.isFinite(num(r.puntos)));
@@ -679,6 +703,7 @@ function renderHistory() {
   renderScoreDistribution(rows, outcomes);
   scatter(get('by-scatter'),awards.map((r)=>({score:num(r.puntos),aid:num(r.subvencion_eur),name:caseText(r)})).filter((r)=>Number.isFinite(r.score)&&Number.isFinite(r.aid)), { wide: true });
   renderComparisons(rows);
+  renderEditionParticipation(get('year').value);
   get('table-count').textContent=fmt.format(rows.length)+' expedientes';
   for(const btn of get('edition-tabs').querySelectorAll('button'))btn.setAttribute('aria-pressed',btn.dataset.year===get('year').value);
   bars('by-region',tally(awards.flatMap(publishedRegions)).sort((a,b) => b[1]-a[1]));

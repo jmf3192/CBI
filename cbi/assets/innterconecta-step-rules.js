@@ -1,5 +1,53 @@
 import { criteria } from './innterconecta-step-model.js?v=20261126-3';
 
+const earlyMonitoring = ['CDTI · informe de monitorización, tabla 2', 'https://www.cdti.es/sites/default/files/2023-05/33769_83832019115053.cleaned_compressed.pdf#page=15'];
+
+export const editionParticipation = [
+  {
+    year: '2011', submitted: 196, approved: 57,
+    note: '105 solicitudes en Andalucía y 91 en Galicia. El informe de 2019 recoge 57 aprobados. La publicación inicial recogía 58.',
+    sources: [
+      ['CDTI · solicitudes de 2011', 'https://www.cdti.es/sites/default/files/2023-05/7921_4104102012123517_compressed.pdf#page=15'],
+      earlyMonitoring,
+    ],
+  },
+  {
+    year: '2013', submitted: 251, approved: 132,
+    note: 'Andalucía, Extremadura y Galicia.',
+    sources: [
+      ['CDTI · solicitudes de 2013', 'https://www.cdti.es/sites/default/files/2023-05/9_40007_225225201412403_compressed.pdf#page=7'],
+      earlyMonitoring,
+    ],
+  },
+  {
+    year: '2015', submitted: 400, approved: 131,
+    note: 'El CDTI informa de 131 aprobados. El histórico de CBI contiene 125 expedientes de concesión.',
+    sources: [
+      ['CDTI · ficha de la convocatoria', 'https://www.cdti.es/ayudas/feder-innterconecta-2015'],
+      ['CDTI · propuestas presentadas', 'https://www.cdti.es/sites/default/files/2023-05/propuestas_presentadas_2015.pdf#page=1'],
+      ['CDTI · proyectos aprobados', 'https://www.cdti.es/sites/default/files/2023-10/informe_de_monitorizacion_interconecta_2015.pdf#page=11'],
+    ],
+  },
+  {
+    year: '2016', submitted: 295, approved: 64,
+    sources: [
+      ['CDTI · ficha de la convocatoria', 'https://www.cdti.es/ayudas/feder-innterconecta-2016'],
+      ['CDTI · propuestas presentadas', 'https://www.cdti.es/sites/default/files/2023-05/Propuestas%20presentadas%202016.pdf#page=1'],
+      ['CDTI · informe anual', 'https://www.cdti.es/sites/default/files/2023-05/10_41041_162162201891844_compressed.pdf#page=22'],
+    ],
+  },
+  {
+    year: '2018', submitted: 187, approved: 67,
+    note: 'El total de solicitudes procede de una fuente sectorial. Las concesiones proceden de las resoluciones del CDTI.',
+    estimated: true,
+    sources: [
+      ['AROSA I+D · solicitudes', 'https://arosaicdotcom.wordpress.com/2018/10/23/evaluacion-cdti-convocatoria-feder-interconecta-2018/'],
+      ['CDTI · ficha y resoluciones', 'https://www.cdti.es/ayudas/feder-innterconecta-2018'],
+      ['CDTI · listado de desestimados del 28/12/2018', 'https://www.cdti.es/sites/default/files/2023-05/2018_resolucion_definitiva_desestimados.pdf'],
+    ],
+  },
+];
+
 const oldScores = [
   ['Encaje con los objetivos del programa', 5],
   ['Valoración del consorcio', 15],

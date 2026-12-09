@@ -167,3 +167,7 @@ body[data-view=history] .call-summary .call-facts { display: grid; }
 .step-bar-labels { font-size: .76rem; }
 .step-composition-row, .step-outcome-row { margin-bottom: 14px; }
 .step-composition-row .bar-track, .step-outcome-row .bar-track { margin-top: 5px; }
+
+.step-participation-rate { min-width: 115px; }
+.step-participation-rate .bar-track { height: 8px; margin-top: 5px; }
+#by-participation .step-rule-sources small { flex-basis: 100%; color: var(--muted); }

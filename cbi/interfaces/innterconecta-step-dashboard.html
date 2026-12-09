@@ -7,9 +7,9 @@
   <link rel="icon" href="../../assets/favicon-conasoc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/cbi-page-guard.css">
   <link rel="stylesheet" href="../assets/paid-aragon-dashboard.css?v=20261123-3">
-  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261209-9">
+  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261209-10">
   <script defer src="../assets/cbi-data-workspace.js?v=20261110"></script>
-  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261209-9"></script>
+  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261209-10"></script>
   <script type="module" src="../assets/cbi-page-guard.js?v=20261110"></script>
 </head>
 <body data-cbi-protected data-cbi-access-code="INNTERCONECTA-STEP">
@@ -209,7 +209,15 @@
       </div>
       <section class="history-comparisons">
         <article class="card"><div class="panel-heading"><h2>Mapa de calor de puntuaciones</h2><span>Tramos de 10 puntos</span></div><div id="by-heat" class="table-scroll"></div></article>
-        <article class="card"><div class="panel-heading"><h2>Composición por convocatoria</h2><span>Distribución de resultados</span></div><div id="by-composition" class="bar-chart"></div><p class="small muted">El corte observado es la menor nota publicada entre los concedidos de la selección. Puede variar por territorio y filtros.</p></article>
+        <article class="card"><div class="panel-heading"><h2>Composición por convocatoria</h2><span>Expedientes incorporados</span></div><div id="by-composition" class="bar-chart"></div><p class="small muted">El corte observado es la menor nota publicada entre los concedidos de la selección. Puede variar por territorio y filtros.</p></article>
+      </section>
+      <section class="card" id="historical-participation" aria-labelledby="participation-title" hidden>
+        <div class="panel-heading"><h2 id="participation-title">Solicitudes y proyectos aprobados</h2><span>Totales por convocatoria</span></div>
+        <p class="small muted">Los totales proceden de informes y resoluciones. Las barras expresan el porcentaje de aprobados sobre las solicitudes de la edición.</p>
+        <div class="table-scroll"><table class="step-table" aria-labelledby="participation-title">
+          <thead><tr><th scope="col">Edición</th><th scope="col">Solicitudes</th><th scope="col">Aprobados</th><th scope="col">Tasa de aprobación</th><th scope="col">Fuentes</th></tr></thead>
+          <tbody id="by-participation"></tbody>
+        </table></div>
       </section>
       <section class="history-comparisons" aria-label="Colaboración territorial">
         <article class="card"><div class="panel-heading"><h2>Participación por comunidad</h2><span>Proyectos concedidos</span></div><div id="by-region" class="bar-chart"></div><p class="small muted">Un proyecto puede aparecer en varias CCAA.</p></article>
