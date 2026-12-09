@@ -17,7 +17,7 @@ const fmt = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
 const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 });
 const show = (number, formatter = fmt) => Number.isFinite(number) ? formatter.format(number) : '—';
 const root = '../data/innterconecta-step/';
-const state = { partners: [], rows: [], members: new Map(), pairs: [], results: [], page: 0, manual: [], assessment: null, estimate: null, shown: new Map() };
+const state = { partners: [], rows: [], members: new Map(), annualAmounts: new Map(), pairs: [], results: [], page: 0, manual: [], assessment: null, estimate: null, shown: new Map() };
 
 function cellRow(values) {
   const tr = make('tr');
@@ -801,7 +801,21 @@ function openCase(r) {
     table.createTBody().append(...members.map((m) => cellRow([m.entidad,m.rol,m.ccaa_cdti || '—',show(num(m.presupuesto_elegible_eur),eur),show(num(m.subvencion_eur),eur)])));
     wrap.append(table); detail.append(wrap);
   }
-  if (r.titulo) appendProjectResearch(detail, r.titulo, r.expediente);
+  const amounts = state.annualAmounts.get(r.id_proyecto) || [];
+  if (amounts.length) {
+    const showEntity = amounts.some(row => row.entidad);
+    const showBudget = amounts.some(row => row.presupuesto_eur !== '');
+    const columns = ['Periodo', ...(showEntity ? ['Entidad'] : []), ...(showBudget ? ['Presupuesto'] : []), 'Subvención'];
+    const values = amounts.map(row => [
+      row.periodo,
+      ...(showEntity ? [row.entidad || '—'] : []),
+      ...(showBudget ? [show(num(row.presupuesto_eur), eur)] : []),
+      show(num(row.subvencion_eur), eur),
+    ]);
+    detail.append(make('h3', 'Importes por anualidad'), caseTable(columns, values));
+    if (r.observacion_anualidades) detail.append(make('p', r.observacion_anualidades));
+  }
+  if (r.titulo) appendProjectResearch(detail, r.titulo, r.expediente, !amounts.length);
   get('case-dialog').showModal();
 }
 async function read(file) {
@@ -824,15 +838,23 @@ function addDownload(file,label,data) {
   get('downloads').append(a);
 }
 async function load() {
-  const files = ['proyectos.csv','socios.csv','pares_ccaa.csv','cobertura.csv?v=20261210-2','resultados_step_2025.csv?v=20261210-2','escenario_2027.csv','resultados_historicos_adicionales.csv?v=20261210-1'];
+  const files = [
+    'proyectos.csv','socios.csv','pares_ccaa.csv','cobertura.csv?v=20261210-2','resultados_step_2025.csv?v=20261210-2',
+    'escenario_2027.csv','resultados_historicos_adicionales.csv?v=20261210-1',
+    'fichas_resoluciones.csv?v=20261210-3','entidades_resoluciones.csv?v=20261210-3','anualidades_resoluciones.csv?v=20261210-3',
+  ];
   const fetched = await Promise.allSettled(files.map(read));
-  const [projects, members, pairs, , results, scenario, additionalResults] = fetched.map((r) => r.status === 'fulfilled' ? r.value : null);
+  const [projects, members, pairs, , results, scenario, additionalResults, documentaryFacts, documentaryMembers, annualAmounts] = fetched.map((r) => r.status === 'fulfilled' ? r.value : null);
   const awards = (projects?.rows || []).map((r) => ({...r,id_proyecto:r.id_proyecto || r.expediente}));
   state.results = results?.rows || [];
   state.pairs = pairs?.rows || [];
-  for (const member of members?.rows || []) {
+  for (const member of [...(members?.rows || []), ...(documentaryMembers?.rows || [])]) {
     if (!state.members.has(member.id_proyecto)) state.members.set(member.id_proyecto,[]);
     state.members.get(member.id_proyecto).push(member);
+  }
+  for (const row of annualAmounts?.rows || []) {
+    if (!state.annualAmounts.has(row.id_proyecto)) state.annualAmounts.set(row.id_proyecto, []);
+    state.annualAmounts.get(row.id_proyecto).push(row);
   }
   const listed = new Set(awards.map((r) => r.expediente).filter(Boolean));
   state.rows = [...awards,...state.results.filter((r) => !listed.has(r.expediente)).map((r) => ({
@@ -846,6 +868,14 @@ async function load() {
     seen.add(id);
     if (row.expediente) seen.add(row.expediente);
   }
+  const facts = new Map((documentaryFacts?.rows || []).map(row => [row.id_proyecto, row]));
+  for (const row of state.rows) {
+    const extra = facts.get(row.id_proyecto);
+    if (!extra) continue;
+    for (const field of ['titulo','representante','puntos','motivo','referencia_sede','fecha_resolucion','observacion_anualidades']) {
+      if (!row[field] && extra[field]) row[field] = extra[field];
+    }
+  }
   const historicalYears = new Set(editionParticipation.map(edition => edition.year));
   options('program',state.rows.map((r) => r.programa));
   options('year',[...state.rows.map(row => row.anio_convocatoria), ...historicalYears],true);
@@ -857,7 +887,10 @@ async function load() {
   }
   options('region',state.rows.flatMap((r) => [...publishedRegions(r),r.ccaa_convocatoria]));
   options('outcome',state.rows.map((r) => r.resultado));
-  const labels = ['Proyectos CSV','Entidades CSV','Pares de CCAA CSV','Cobertura CSV','Resolución final STEP 2025 CSV','Escenario 2027 CSV','Resoluciones complementarias CSV'];
+  const labels = [
+    'Proyectos CSV','Entidades CSV','Pares de CCAA CSV','Cobertura CSV','Resolución final STEP 2025 CSV',
+    'Escenario 2027 CSV','Resoluciones complementarias CSV','Fichas por expediente CSV','Entidades de las resoluciones CSV','Importes por anualidad CSV',
+  ];
   fetched.forEach((r,i) => addDownload(files[i].split('?')[0],labels[i],r.value));
   for (const id of ['program','year','history-topic','region','outcome','search','order']) {
     get(id).addEventListener(id === 'search' ? 'input' : 'change',() => {state.page=0;renderHistory();});
@@ -911,7 +944,7 @@ function caseTable(headers, rows) {
   return wrap;
 }
 
-function appendProjectResearch(detail, title, expediente) {
+function appendProjectResearch(detail, title, expediente, showAnnual = true) {
   const project = findProjectResearch(title, expediente);
   if (!project) return;
   const section = make('section');
@@ -925,7 +958,7 @@ function appendProjectResearch(detail, title, expediente) {
     renderMetrics(metrics, facts, true);
     section.append(metrics);
   }
-  if (project.annual) {
+  if (project.annual && showAnnual) {
     section.append(make('h4', 'Presupuesto y subvención por periodo'), caseTable(
       ['Entidad', 'Presupuesto · 2025–2026', 'Subvención · 2025–2026', 'Presupuesto · 2027', 'Subvención · 2027'],
       project.annual.map(([name, ...amounts]) => [name, ...amounts.map(amount => show(amount, eur))]),
