@@ -64,12 +64,7 @@ function bindTabs() {
         document.body.dataset.view = tab.id === 'tab-solicitud' ? 'simulation' : 'history';
         get('page-title').textContent = tab.id === 'tab-historico' ? 'INNTERCONECTA · Data room' : 'Simulador de solicitud INNTERCONECTA STEP';
       }
-      if (list.classList.contains('step-history-tabs')) {
-        const catalogue = tab.id === 'tab-cdti';
-        get('historical-controls').hidden = catalogue;
-        get('historical-coverage').hidden = catalogue;
-        if (catalogue) loadCdti();
-      }
+      if (tab.id === 'tab-cdti') loadCdti();
       if (focus) tab.focus();
     };
     tabs.forEach((tab, index) => {

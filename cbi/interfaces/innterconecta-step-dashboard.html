@@ -7,9 +7,9 @@
   <link rel="icon" href="../../assets/favicon-conasoc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/cbi-page-guard.css">
   <link rel="stylesheet" href="../assets/paid-aragon-dashboard.css?v=20261123-3">
-  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261209-6">
+  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261209-7">
   <script defer src="../assets/cbi-data-workspace.js?v=20261110"></script>
-  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261209-6"></script>
+  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261209-7"></script>
   <script type="module" src="../assets/cbi-page-guard.js?v=20261110"></script>
 </head>
 <body data-cbi-protected data-cbi-access-code="INNTERCONECTA-STEP">
@@ -178,10 +178,9 @@
     <section id="historicos" class="step-panel" role="tabpanel" aria-labelledby="tab-historico" hidden>
       <div class="input-tabs step-history-tabs" role="tablist" aria-label="Vistas del histórico">
         <button type="button" id="tab-expedientes" role="tab" aria-selected="true" aria-controls="historical-projects">Expedientes</button>
-        <button type="button" id="tab-territorio" role="tab" aria-selected="false" aria-controls="historical-territory" tabindex="-1">Consorcios</button>
         <button type="button" id="tab-cdti" role="tab" aria-selected="false" aria-controls="cdti-aprobados" tabindex="-1">Aprobados CDTI</button>
       </div>
-      <div id="historical-controls">
+      <div id="historical-projects" role="tabpanel" aria-labelledby="tab-expedientes">
       <div class="history-intro">
         <div><p class="eyebrow">DATOS PUBLICADOS</p><h2>Histórico desde 2011</h2></div>
         <button type="button" class="source-button" id="open-edition-rules" hidden>Ver criterios y temáticas</button>
@@ -201,8 +200,6 @@
       </div>
       <p class="muted" id="history-status" role="status">Cargando el histórico…</p>
       <div class="kpis" id="history-kpis"></div>
-      </div>
-      <div id="historical-projects" role="tabpanel" aria-labelledby="tab-expedientes">
       <div class="charts-grid">
         <section class="card score-distribution"><p class="eyebrow">COMPETENCIA</p><h3>Distribución de puntuaciones</h3><div id="by-score" class="competition-chart"></div></section>
         <section class="card"><h3>Ayuda concedida por año</h3><div id="by-year" class="bar-chart"></div></section>
@@ -213,6 +210,10 @@
         <article class="card"><div class="panel-heading"><h2>Mapa de calor de puntuaciones</h2><span>Tramos de 10 puntos</span></div><div id="by-heat" class="table-scroll"></div></article>
         <article class="card"><div class="panel-heading"><h2>Composición por convocatoria</h2><span>Distribución de resultados</span></div><div id="by-composition" class="bar-chart"></div><p class="small muted"><span class="step-key granted"></span> Concedidos <span class="step-key denied"></span> Desestimados <span class="step-key withdrawn"></span> Desistidos</p></article>
       </section>
+      <section class="history-comparisons" aria-label="Colaboración territorial">
+        <article class="card"><div class="panel-heading"><h2>Participación por comunidad</h2><span>Proyectos concedidos</span></div><div id="by-region" class="bar-chart"></div><p class="small muted">Un proyecto puede aparecer en varias CCAA.</p></article>
+        <article class="card"><div class="panel-heading"><h2>Colaboración entre CCAA</h2><span>Pares más frecuentes</span></div><div id="by-pair" class="bar-chart"></div></article>
+      </section>
       <section class="card">
         <div class="heading"><h3>Detalle de la selección</h3><span id="table-count" class="small muted"></span></div>
         <div class="table-scroll"><table class="step-table history-table" aria-label="Expedientes de Innterconecta">
@@ -221,18 +222,14 @@
         </table></div>
         <div class="pagination" id="pagination" hidden><button type="button" id="prev">Anterior</button><span id="page"></span><button type="button" id="next">Siguiente</button></div>
       </section>
-      </div>
-      <section class="history-comparisons" id="historical-territory" role="tabpanel" aria-labelledby="tab-territorio" hidden>
-        <article class="card"><div class="panel-heading"><h2>Participación por comunidad</h2><span>Proyectos</span></div><div id="by-region" class="bar-chart"></div><p class="small muted">Un proyecto puede aparecer en varias CCAA.</p></article>
-        <article class="card"><div class="panel-heading"><h2>Colaboración entre CCAA</h2><span>Pares más frecuentes</span></div><div id="by-pair" class="bar-chart"></div></article>
-      </section>
-      <details class="card coverage" id="historical-coverage">
+      <details class="card coverage">
         <summary>Cobertura, fuentes y calidad de los datos</summary>
         <p class="muted">En 2011 y 2013 se conoce la comunidad de la convocatoria. Las CCAA de los consorcios proceden del cruce con el CDTI. Las fuentes más antiguas publican concesiones y STEP 2025 también incorpora desestimaciones y desistimientos de la resolución definitiva.</p>
         <div class="table-scroll"><table class="step-table" aria-label="Cobertura por edición"><thead><tr><th scope="col">Año</th><th scope="col">Programa</th><th scope="col">Ámbito</th><th scope="col">Concedidos</th><th scope="col">Con CCAA CDTI</th><th scope="col">Cobertura y fuentes</th></tr></thead><tbody id="coverage"></tbody></table></div>
         <div class="download-links" id="downloads"></div>
         <a href="https://www.cdti.es/datos-abiertos-creditos-subvenciones-y-lineas">Datos abiertos del CDTI</a>
       </details>
+      </div>
       <section id="cdti-aprobados" class="step-cdti-panel" role="tabpanel" aria-labelledby="tab-cdti" hidden>
         <div class="history-intro">
           <div><p class="eyebrow">DATOS ABIERTOS DEL CDTI</p><h2>Drones, aviación autónoma y mantenimiento ferroviario</h2></div>
