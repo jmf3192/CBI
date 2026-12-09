@@ -1,4 +1,4 @@
-import { boe, sources, eligibilityHelp, scoringParts, mobilityCases } from './innterconecta-step-help.js?v=20261209-1';
+import { boe, sources, eligibilityHelp, scoringParts, historicalTopics } from './innterconecta-step-help.js?v=20261209-8';
 import { assess, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261209-1';
 
 import { histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261209-1';
@@ -495,17 +495,39 @@ function bars(id, entries, formatter = fmt) {
 const publishedRegions = (r) => (r.ccaa_consorcio_cdti || '').split('|').map((x) => x.trim()).filter(Boolean);
 const caseRegions = (r) => publishedRegions(r).length ? publishedRegions(r).join(', ') : r.ccaa_convocatoria ? r.ccaa_convocatoria + ' (ámbito)' : '—';
 const caseText = (r) => r.expediente || r.acronimo || r.id_proyecto;
-const mobilityCategory = 'movilidad';
-const mobilityLabel = 'Drones, aviación autónoma y mantenimiento ferroviario';
+const topicLabels = { rail: 'Mantenimiento ferroviario', uav: 'Drones UAV' };
+const cdtiTopics = {
+  'Mantenimiento ferroviario': ['rail'],
+  'Drones y aviación autónoma': ['uav'],
+  'Ambos ámbitos': ['rail', 'uav'],
+};
+const historyTopics = (row) => Object.keys(topicLabels).filter(
+  topic => historicalTopics[topic].has(row.id_proyecto) || historicalTopics[topic].has(row.expediente),
+);
+const matchesTopic = (topics, selected) => !selected ||
+  (selected === 'both' ? Object.keys(topicLabels).every(topic => topics.includes(topic)) : topics.includes(selected));
+
+function appendTopics(container, topics) {
+  if (!topics.length) return;
+  const tags = make('div');
+  tags.className = 'step-topic-tags';
+  for (const topic of topics) {
+    const tag = make('span', topicLabels[topic]);
+    tag.className = 'step-topic-tag';
+    tags.append(tag);
+  }
+  container.append(tags);
+}
 
 function selectedRows() {
-  const filter = Object.fromEntries(['program','year','region','outcome','search','order'].map((id) => [id,get(id).value]));
+  const filter = Object.fromEntries(['program','year','history-topic','region','outcome','search','order'].map((id) => [id,get(id).value]));
   const q = normal(filter.search).trim();
   const byYear = (a,b) => Number(b.anio_convocatoria) - Number(a.anio_convocatoria) || String(a.id_proyecto).localeCompare(b.id_proyecto);
   const order = {year:byYear,points:(a,b) => (num(b.puntos) || -1) - (num(a.puntos) || -1) || byYear(a,b),aid:(a,b) => (num(b.subvencion_eur) || -1) - (num(a.subvencion_eur) || -1) || byYear(a,b)};
   return state.rows.filter((r) =>
     (!filter.program || r.programa === filter.program) &&
-    (!filter.year || (filter.year === mobilityCategory ? mobilityCases.has(r.id_proyecto) || mobilityCases.has(r.expediente) : r.anio_convocatoria === filter.year)) &&
+    (!filter.year || r.anio_convocatoria === filter.year) &&
+    matchesTopic(historyTopics(r), filter['history-topic']) &&
     (!filter.region || [...publishedRegions(r),r.ccaa_convocatoria].includes(filter.region)) &&
     (!filter.outcome || r.resultado === filter.outcome) &&
     (!q || normal([caseText(r),r.titulo,r.representante,...(state.members.get(r.id_proyecto) || []).map((m) => m.entidad)].join(' ')).includes(q))
@@ -549,7 +571,7 @@ function renderHistory() {
   get('open-edition-rules').hidden = !editionRules[get('year').value];
   const awards = rows.filter((r) => r.resultado === 'Concedido');
   const amounts = awards.map((r) => num(r.subvencion_eur)).filter(Number.isFinite);
-  get('history-status').textContent = fmt.format(rows.length) + ' expedientes en la selección' + (get('year').value === mobilityCategory ? ' · selección temática a partir de los títulos publicados' : '');
+  get('history-status').textContent = fmt.format(rows.length) + ' expedientes en la selección';
   renderMetrics(get('history-kpis'), [
     ['Concesiones',fmt.format(awards.length)],
     ['Subvención concedida',show(amounts.length ? amounts.reduce((a,b) => a+b,0) : NaN,eur)],
@@ -580,6 +602,7 @@ function renderHistory() {
     const code = make('strong',caseText(r));
     code.className = 'case-code';
     title.append(code,r.titulo || '—');
+    appendTopics(title, historyTopics(r));
     const button = make('button','Ver ficha');
     button.type = 'button';
     button.dataset.caseId = r.id_proyecto;
@@ -608,7 +631,9 @@ function openCase(r) {
     ['Presupuesto elegible',show(num(r.presupuesto_elegible_eur),eur)],['Subvención',show(num(r.subvencion_eur),eur)],
     ['CCAA',caseRegions(r)],
   ],true);
-  detail.replaceChildren(make('h3',r.titulo),metrics,sources);
+  detail.replaceChildren(make('h3',r.titulo));
+  appendTopics(detail, historyTopics(r));
+  detail.append(metrics,sources);
   if (r.motivo) detail.append(make('p',r.motivo));
   if (r.estado_cobertura_ccaa) detail.append(make('p',r.estado_cobertura_ccaa));
   if (r.notas_cruce) detail.append(make('p',r.notas_cruce));
@@ -676,9 +701,8 @@ async function load() {
   ])));
   options('program',[...state.rows,...editions].map((r) => r.programa));
   options('year',[...state.rows,...editions].map((r) => r.anio_convocatoria),true);
-  get('year').add(new Option(mobilityLabel, mobilityCategory));
   for(const option of get('year').options) {
-    const label = option.value === mobilityCategory ? mobilityLabel : option.value || 'Todos desde 2011';
+    const label = option.value || 'Todos desde 2011';
     const button=make('button',label);button.type='button';button.dataset.year=option.value;
     button.addEventListener('click',()=>{get('year').value=option.value;state.page=0;renderHistory();});
     get('edition-tabs').append(button);
@@ -687,7 +711,7 @@ async function load() {
   options('outcome',state.rows.map((r) => r.resultado));
   const labels = ['Proyectos CSV','Entidades CSV','Pares de CCAA CSV','Cobertura CSV','Resultados STEP 2025 CSV','Escenario 2027 CSV'];
   fetched.forEach((r,i) => addDownload(files[i],labels[i],r.value));
-  for (const id of ['program','year','region','outcome','search','order']) {
+  for (const id of ['program','year','history-topic','region','outcome','search','order']) {
     get(id).addEventListener(id === 'search' ? 'input' : 'change',() => {state.page=0;renderHistory();});
   }
   get('prev').onclick = () => {state.page--;renderHistory();};
@@ -781,7 +805,7 @@ function openCdtiCase(row) {
   metrics.className = 'step-metrics';
   const unique = (field) => [...new Set(partners.map(partner => partner[field]).filter(Boolean))].join(' · ');
   const fields = [
-    ['Tema', row.tema], ['Aprobación', row.fecha], ['Instrumento', row.instrumento], ['Tipo de ayuda', row.tipo],
+    ['Aprobación', row.fecha], ['Instrumento', row.instrumento], ['Tipo de ayuda', row.tipo],
     ['Presupuesto registrado', show(num(row.presupuesto), eur)], ['Aportación CDTI', show(num(row.aportacion), eur)],
     ['CCAA', row.ccaa.replaceAll(' | ', ' · ')], ['Área sectorial', unique('sector')], ['Origen de los fondos', unique('origen')],
   ];
@@ -789,7 +813,9 @@ function openCdtiCase(row) {
   const source = make('p');
   source.append(link(row.fuente, 'Datos abiertos del CDTI · ' + row.fecha.slice(-4)));
   get('case-title').textContent = row.proyecto;
-  detail.replaceChildren(metrics);
+  detail.replaceChildren();
+  appendTopics(detail, row.topics);
+  detail.append(metrics);
   if (partners.length) {
     const sector = make('section');
     sector.className = 'step-case-section';
@@ -819,18 +845,21 @@ function catalogueCell(main, detail) {
 function renderCdti() {
   const [topic, year, instrument, search] = cdtiFilters.map(id => get(id).value);
   const query = normal(search).trim().split(/\s+/).filter(Boolean);
-  const selection = cdtiRows.filter(row => {
-    const topicMatches = !topic || row.tema === topic || (row.tema === 'Ambos ámbitos' && topic !== 'Ambos ámbitos');
-    return topicMatches && (!year || row.fecha.endsWith(year)) && (!instrument || row.instrumento === instrument) &&
-      query.every(word => row.searchable.includes(word));
-  });
+  const selection = cdtiRows.filter(row => matchesTopic(row.topics, topic) &&
+    (!year || row.fecha.endsWith(year)) && (!instrument || row.instrumento === instrument) &&
+    query.every(word => row.searchable.includes(word)),
+  );
   const pages = Math.max(1, Math.ceil(selection.length / cdtiPageSize));
   cdtiPage = Math.min(cdtiPage, pages - 1);
   get('cdti-status').textContent = fmt.format(selection.length) + ' de ' + fmt.format(cdtiRows.length) + ' proyectos · 2014–2026';
-  get('cdti-rows').replaceChildren(...selection.slice(cdtiPage * cdtiPageSize, (cdtiPage + 1) * cdtiPageSize).map(row => cellRow([
-    catalogueCell(row.proyecto, row.tema), row.fecha, catalogueCell(row.beneficiarios.replaceAll(' | ', ' · '), row.ccaa.replaceAll(' | ', ' · ')),
-    catalogueCell(row.instrumento, row.tipo), show(num(row.presupuesto), eur), show(num(row.aportacion), eur), cdtiCaseButton(row),
-  ])));
+  get('cdti-rows').replaceChildren(...selection.slice(cdtiPage * cdtiPageSize, (cdtiPage + 1) * cdtiPageSize).map(row => {
+    const project = catalogueCell(row.proyecto);
+    appendTopics(project, row.topics);
+    return cellRow([
+      project, row.fecha, catalogueCell(row.beneficiarios.replaceAll(' | ', ' · '), row.ccaa.replaceAll(' | ', ' · ')),
+      catalogueCell(row.instrumento, row.tipo), show(num(row.presupuesto), eur), show(num(row.aportacion), eur), cdtiCaseButton(row),
+    ]);
+  }));
   if (!selection.length) {
     const empty = cellRow(['Sin proyectos con esos filtros.']);
     empty.firstElementChild.colSpan = 7;
@@ -860,6 +889,7 @@ async function loadCdti() {
     }
     cdtiRows = rows.map(row => ({
       ...row,
+      topics: cdtiTopics[row.tema] || [],
       sortDate: row.fecha.split('/').reverse().join(''),
       searchable: normal([row.proyecto, row.beneficiarios, row.ccaa, findProjectResearch(row.proyecto)?.title,
         ...((cdtiPartners.get(cdtiKey(row)) || []).map(partner => partner.localidad)),

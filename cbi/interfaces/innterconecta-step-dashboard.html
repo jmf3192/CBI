@@ -7,9 +7,9 @@
   <link rel="icon" href="../../assets/favicon-conasoc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/cbi-page-guard.css">
   <link rel="stylesheet" href="../assets/paid-aragon-dashboard.css?v=20261123-3">
-  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261209-7">
+  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261209-8">
   <script defer src="../assets/cbi-data-workspace.js?v=20261110"></script>
-  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261209-7"></script>
+  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261209-8"></script>
   <script type="module" src="../assets/cbi-page-guard.js?v=20261110"></script>
 </head>
 <body data-cbi-protected data-cbi-access-code="INNTERCONECTA-STEP">
@@ -189,6 +189,7 @@
       <div class="card step-history-filter-card">
         <div class="filters step-history-filters">
           <label>Convocatoria<select id="year"><option value="">Todas</option></select></label>
+          <label>Etiqueta<select id="history-topic"><option value="">Todas</option><option value="rail">Mantenimiento ferroviario</option><option value="uav">Drones UAV</option><option value="both">Ambas etiquetas</option></select></label>
           <label>Resultado<select id="outcome"><option value="">Todos</option></select></label>
           <label>Buscar expediente, proyecto o empresa<input type="search" id="search" placeholder="Expediente, proyecto o empresa"></label>
           <label>Ordenar<select id="order"><option value="year">Convocatoria más reciente</option><option value="points">Mayor puntuación</option><option value="aid">Mayor subvención</option></select></label>
@@ -236,7 +237,7 @@
           <a class="source-button" href="https://www.cdti.es/datos-abiertos-creditos-subvenciones-y-lineas">Consultar fuente oficial</a>
         </div>
         <div class="card filters step-cdti-filters">
-          <label>Tema<select id="cdti-topic"><option value="">Todos</option><option>Drones y aviación autónoma</option><option>Mantenimiento ferroviario</option></select></label>
+          <label>Etiqueta<select id="cdti-topic"><option value="">Todas</option><option value="rail">Mantenimiento ferroviario</option><option value="uav">Drones UAV</option><option value="both">Ambas etiquetas</option></select></label>
           <label>Año de aprobación<select id="cdti-year"><option value="">Todos</option></select></label>
           <label>Instrumento<select id="cdti-instrument"><option value="">Todos</option></select></label>
           <label>Buscar<input type="search" id="cdti-search" placeholder="Proyecto, empresa o localidad"></label>
