@@ -19,13 +19,12 @@
 .step-metrics div { border-bottom: 1px solid var(--line); padding: 9px 0; }
 .step-metrics dt { color: var(--muted); font-size: .8rem; }
 .step-metrics dd { margin: 4px 0 0; }
-#by-composition .bar-row { grid-template-columns: max-content minmax(0,1fr) minmax(3ch,max-content); }
 .step-composition { display: flex; }
 .step-composition i { flex-basis: 0; min-width: 0; border-radius: 0; }
 .step-key { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-inline: 4px; }
-.step-composition i.granted,.step-key.granted { background: #39846a; }
-.step-composition i.denied,.step-key.denied { background: #637fbe; }
-.step-composition i.withdrawn,.step-key.withdrawn { background: #c8813c; }
+.bar-track i.granted,.step-key.granted { background: #39846a; }
+.bar-track i.denied,.step-key.denied { background: #637fbe; }
+.bar-track i.withdrawn,.step-key.withdrawn { background: #c8813c; }
 #step-prob-ring { background: radial-gradient(circle at center,#fff 0 58%,transparent 59%), conic-gradient(#39846a var(--step-probability,0%),#eef2f5 0); }
 #step-prob-ring strong { position: relative; }
 .step-heat td:not(:first-child) { text-align: center; }
@@ -156,3 +155,15 @@ body[data-view=history] .call-summary .call-facts { display: grid; }
 
 .step-topic-tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 5px 0 0; }
 .step-topic-tag { display: inline-block; padding: 2px 6px; border-radius: 4px; background: #eaf1f7; color: #233e55; font-size: .73rem; }
+
+.step-chart .step-cut-reference { stroke-dasharray: none; }
+.step-chart-summary { font-size: .79rem; }
+.step-chart-summary > small, .step-composition-row > small { color: var(--muted); }
+.step-score-references, .step-bar-labels { display: flex; flex-wrap: wrap; gap: 5px 14px; margin: 5px 0; }
+.step-score-references strong:first-child { color: #193a54; }
+.step-score-references strong + strong { color: #28664f; }
+.step-outcome-heading { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: .78rem; }
+.step-outcome-heading > span:last-child { color: var(--muted); }
+.step-bar-labels { font-size: .76rem; }
+.step-composition-row, .step-outcome-row { margin-bottom: 14px; }
+.step-composition-row .bar-track, .step-outcome-row .bar-track { margin-top: 5px; }

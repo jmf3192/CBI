@@ -7,9 +7,9 @@
   <link rel="icon" href="../../assets/favicon-conasoc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/cbi-page-guard.css">
   <link rel="stylesheet" href="../assets/paid-aragon-dashboard.css?v=20261123-3">
-  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261209-8">
+  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261209-9">
   <script defer src="../assets/cbi-data-workspace.js?v=20261110"></script>
-  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261209-8"></script>
+  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261209-9"></script>
   <script type="module" src="../assets/cbi-page-guard.js?v=20261110"></script>
 </head>
 <body data-cbi-protected data-cbi-access-code="INNTERCONECTA-STEP">
@@ -202,14 +202,14 @@
       <p class="muted" id="history-status" role="status">Cargando el histórico…</p>
       <div class="kpis" id="history-kpis"></div>
       <div class="charts-grid">
-        <section class="card score-distribution"><p class="eyebrow">COMPETENCIA</p><h3>Distribución de puntuaciones</h3><div id="by-score" class="competition-chart"></div></section>
+        <section class="card score-distribution"><p class="eyebrow">COMPETENCIA</p><h3>Distribución de puntuaciones</h3><div id="by-score" class="competition-chart"></div><div id="by-score-summary" class="step-chart-summary"></div></section>
         <section class="card"><h3>Ayuda concedida por año</h3><div id="by-year" class="bar-chart"></div></section>
         <section class="card"><h3>Resultados de los expedientes</h3><div id="by-outcome" class="bar-chart"></div></section>
         <section class="card scatter-card"><div class="heading"><h3>Puntuación y ayuda concedida</h3><span class="small muted">Concesiones con nota publicada</span></div><div id="by-scatter" class="competition-chart"></div></section>
       </div>
       <section class="history-comparisons">
         <article class="card"><div class="panel-heading"><h2>Mapa de calor de puntuaciones</h2><span>Tramos de 10 puntos</span></div><div id="by-heat" class="table-scroll"></div></article>
-        <article class="card"><div class="panel-heading"><h2>Composición por convocatoria</h2><span>Distribución de resultados</span></div><div id="by-composition" class="bar-chart"></div><p class="small muted"><span class="step-key granted"></span> Concedidos <span class="step-key denied"></span> Desestimados <span class="step-key withdrawn"></span> Desistidos</p></article>
+        <article class="card"><div class="panel-heading"><h2>Composición por convocatoria</h2><span>Distribución de resultados</span></div><div id="by-composition" class="bar-chart"></div><p class="small muted">El corte observado es la menor nota publicada entre los concedidos de la selección. Puede variar por territorio y filtros.</p></article>
       </section>
       <section class="history-comparisons" aria-label="Colaboración territorial">
         <article class="card"><div class="panel-heading"><h2>Participación por comunidad</h2><span>Proyectos concedidos</span></div><div id="by-region" class="bar-chart"></div><p class="small muted">Un proyecto puede aparecer en varias CCAA.</p></article>

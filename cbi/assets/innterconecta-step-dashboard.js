@@ -1,7 +1,7 @@
 import { boe, sources, eligibilityHelp, scoringParts, historicalTopics } from './innterconecta-step-help.js?v=20261209-8';
 import { assess, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261209-1';
 
-import { histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261209-1';
+import { histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261209-9';
 import { editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261209-5';
 import { projectDetails } from './innterconecta-step-project-details.js?v=20261209-5';
 
@@ -533,6 +533,78 @@ function selectedRows() {
     (!q || normal([caseText(r),r.titulo,r.representante,...(state.members.get(r.id_proyecto) || []).map((m) => m.entidad)].join(' ')).includes(q))
   ).sort(order[filter.order]);
 }
+const outcomeSeries = [
+  ['Concedido', 'Concedidos', 'granted', '#39846a'],
+  ['Desestimado', 'Desestimados', 'denied', '#637fbe'],
+  ['Desistido', 'Desistidos', 'withdrawn', '#c8813c'],
+];
+const scoresOf = rows => rows.map(row => num(row.puntos)).filter(Number.isFinite);
+const meanScore = scores => scores.length ? scores.reduce((sum, score) => sum + score, 0) / scores.length : NaN;
+const percent = (count, total) => fmt.format(100 * count / total) + ' %';
+
+function outcomeBreakdown(rows) {
+  return outcomeSeries.map(([key, label, style, color]) => {
+    const cases = rows.filter(row => row.resultado === key);
+    return { label, style, color, count: cases.length, scores: scoresOf(cases) };
+  }).filter(group => group.count);
+}
+
+function outcomeLabel(group, total) {
+  const item = make('span');
+  const key = make('i');
+  key.className = 'step-key ' + group.style;
+  key.setAttribute('aria-hidden', 'true');
+  item.append(key, group.label + ' ' + fmt.format(group.count) + ' · ' + percent(group.count, total));
+  return item;
+}
+
+function renderOutcomeBars(rows, groups) {
+  const items = groups.map(group => {
+    const row = make('div');
+    row.className = 'step-outcome-row';
+    const track = make('div');
+    track.className = 'bar-track';
+    const fill = make('i');
+    fill.className = group.style;
+    fill.style.width = (100 * group.count / rows.length) + '%';
+    track.append(fill);
+    const average = group.scores.length ? 'Media ' + fmt.format(meanScore(group.scores)) + ' pt' : 'Sin nota publicada';
+    const heading = make('div');
+    heading.className = 'step-outcome-heading';
+    heading.append(outcomeLabel(group, rows.length), make('span', average));
+    row.append(heading, track);
+    return row;
+  });
+  get('by-outcome').replaceChildren(...(items.length ? items : [make('p','Sin datos para la selección.')]));
+}
+
+function renderScoreDistribution(rows, groups) {
+  const scores = scoresOf(rows);
+  const granted = groups.find(group => group.style === 'granted')?.scores || [];
+  const average = meanScore(scores);
+  const cut = granted.length ? Math.min(...granted) : NaN;
+  histogram(get('by-score'), scores, [
+    { value: average, label: 'Nota media', color: 'navy' },
+    { value: cut, label: 'Corte observado', color: 'green', cut: true },
+  ], { series: groups });
+  const stats = get('by-score-summary');
+  if (!scores.length) {
+    stats.replaceChildren();
+    return;
+  }
+  const metrics = make('div');
+  metrics.className = 'step-score-references';
+  metrics.append(make('strong', 'Media ' + fmt.format(average) + ' pt'));
+  if (Number.isFinite(cut)) metrics.append(make('strong', 'Corte observado ' + fmt.format(cut) + ' pt'));
+  const coverage = make('small', fmt.format(scores.length) + ' de ' + fmt.format(rows.length) + ' expedientes con nota publicada');
+  const legend = make('div');
+  legend.className = 'step-bar-labels';
+  for (const group of groups.filter(group => group.scores.length)) {
+    legend.append(outcomeLabel({ ...group, count: group.scores.length }, scores.length));
+  }
+  stats.replaceChildren(metrics, legend, coverage);
+}
+
 function renderComparisons(rows) {
   const editions=tally(rows.map((r)=>r.anio_convocatoria)).sort(([a],[b])=>a.localeCompare(b));
   const scored=rows.filter((r)=>Number.isFinite(num(r.puntos)));
@@ -552,19 +624,36 @@ function renderComparisons(rows) {
     body.append(line);
   }
   get('by-heat').replaceChildren(body.rows.length?table:make('p','Sin puntuaciones publicadas para la selección.'));
-  const series=[['Concedido','granted'],['Desestimado','denied'],['Desistido','withdrawn']];
-  get('by-composition').replaceChildren(...editions.map(([year,total])=>{
-    const row=make('div');row.className='bar-row';
-    const track=make('div');track.className='bar-track step-composition';
-    const counts=new Map(tally(rows.filter((r)=>r.anio_convocatoria===year).map((r)=>r.resultado)));
-    for(const [key,color] of series) {
-      const count=counts.get(key)||0;
-      if(!count)continue;
-      const fill=make('i');fill.className=color;fill.style.flexGrow=count;fill.title=key+': '+count;track.append(fill);
+  const composition = editions.map(([year,total]) => {
+    const entries = rows.filter(row => row.anio_convocatoria === year);
+    const groups = outcomeBreakdown(entries);
+    const row = make('div');
+    row.className = 'step-composition-row';
+    const heading = make('div');
+    heading.className = 'step-outcome-heading';
+    heading.append(make('strong', year), make('span', fmt.format(total) + ' expedientes'));
+    const track = make('div');
+    track.className = 'bar-track step-composition';
+    track.setAttribute('aria-hidden', 'true');
+    const labels = make('div');
+    labels.className = 'step-bar-labels';
+    for (const group of groups) {
+      const fill = make('i');
+      fill.className = group.style;
+      fill.style.flexGrow = group.count;
+      fill.title = group.label + ' ' + fmt.format(group.count) + ' · ' + percent(group.count, total);
+      track.append(fill);
+      labels.append(outcomeLabel(group, total));
     }
-    row.append(make('span',year),track,make('strong',fmt.format(total)));
+    const scored = scoresOf(entries);
+    const grants = groups.find(group => group.style === 'granted')?.scores || [];
+    const metrics = scored.length
+      ? 'Media ' + fmt.format(meanScore(scored)) + ' pt · ' + (grants.length ? 'Corte observado ' + fmt.format(Math.min(...grants)) + ' pt' : 'Corte sin dato') + ' · ' + scored.length + '/' + total + ' con nota'
+      : 'Sin notas publicadas';
+    row.append(heading, track, labels, make('small', metrics));
     return row;
-  }));
+  });
+  get('by-composition').replaceChildren(...(composition.length ? composition : [make('p','Sin datos para la selección.')]));
 }
 function renderHistory() {
   const rows = selectedRows();
@@ -585,8 +674,9 @@ function renderHistory() {
   }
   const compactEur=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',notation:'compact',maximumFractionDigits:1});
   bars('by-year',[...aidByYear].sort(([a],[b])=>a.localeCompare(b)),compactEur);
-  bars('by-outcome',tally(rows.map((r)=>r.resultado)).sort((a,b)=>b[1]-a[1]));
-  histogram(get('by-score'),rows.map((r)=>num(r.puntos)).filter(Number.isFinite));
+  const outcomes = outcomeBreakdown(rows);
+  renderOutcomeBars(rows, outcomes);
+  renderScoreDistribution(rows, outcomes);
   scatter(get('by-scatter'),awards.map((r)=>({score:num(r.puntos),aid:num(r.subvencion_eur),name:caseText(r)})).filter((r)=>Number.isFinite(r.score)&&Number.isFinite(r.aid)), { wide: true });
   renderComparisons(rows);
   get('table-count').textContent=fmt.format(rows.length)+' expedientes';

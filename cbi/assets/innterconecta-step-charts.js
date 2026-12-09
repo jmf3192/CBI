@@ -17,7 +17,7 @@ function empty(target) {
   p.className = 'small muted'; p.textContent = 'Sin datos para la selección.';
   target.replaceChildren(p);
 }
-export function histogram(target, scores, marks = [], { PAIP = false } = {}) {
+export function histogram(target, scores, marks = [], { PAIP = false, series = [] } = {}) {
   if (!scores.length) return empty(target);
   const width=PAIP?1000:640,height=PAIP?280:236,x0=PAIP?25:40,y0=PAIP?239:198,plot=width-x0-25;
   const ceiling=PAIP?27:26, chartHeight=y0-ceiling;
@@ -34,17 +34,35 @@ export function histogram(target, scores, marks = [], { PAIP = false } = {}) {
     const y=y0-43*i;
     svg.append(element('line',{x1:x0,x2:width-15,y1:y,y2:y,class:'guide'}),element('text',{x:x0-6,y:y+4,'text-anchor':'end'},n.format(max*i/4)));
   }
+  const layers = series.length ? series.map(({ label, color, scores }) => {
+    const counts = Array.from({length: bins.length}, () => 0);
+    for (const score of scores) counts[Math.max(0, Math.min(bins.length - 1, Math.floor(score / step)))]++;
+    return { label, color, counts };
+  }) : [{ color: PAIP ? '#c7d9e5' : palette.blue, counts: bins }];
   bins.forEach((count,i) => {
-    const h=count/max*chartHeight*(PAIP?0.76:1);
-    const rect=element('rect',{x:x0+i*plot/bins.length+2,y:y0-h,width:plot/bins.length-4,height:h,rx:2,fill:PAIP?'#c7d9e5':palette.blue});
-    rect.append(element('title',{},(i*step)+'–'+((i+1)*step)+' puntos: '+count));
-    svg.append(rect);
+    let bottom = y0;
+    const dx = x0 + i * plot / bins.length;
+    const binWidth = plot / bins.length;
+    for (const layer of layers) {
+      const value = layer.counts[i];
+      if (!value) continue;
+      const h = value / max * chartHeight * (PAIP ? 0.76 : 1);
+      const rect = element('rect', { x: dx + 2, y: bottom - h, width: binWidth - 4, height: h, fill: layer.color });
+      if (!series.length) rect.setAttribute('rx', '2');
+      const interval = (i * step) + '–' + ((i + 1) * step) + ' puntos';
+      rect.append(element('title', {}, interval + ': ' + (layer.label ? layer.label + ' ' : '') + value));
+      svg.append(rect);
+      bottom -= h;
+    }
+    if (series.length && count) {
+      svg.append(element('text', { x: dx + binWidth / 2, y: bottom - 5, 'text-anchor': 'middle' }, n.format(count)));
+    }
   });
   for(let i=0;i<=100;i+=PAIP?20:10) svg.append(element('text',{x:x0+plot*i/100,y:y0+23,'text-anchor':'middle'},i));
   marks.filter((m)=>Number.isFinite(m.value)).forEach(({value,label,color,cut})=>{
     const x=x0+plot*value/100;
     const ink = PAIP ? (cut ? '#986b10' : '#001426') : palette[color];
-    const line=element('line',{x1:x,x2:x,y1:PAIP?ceiling:18,y2:y0,stroke:ink,class:PAIP?'step-solid-reference':'reference'});
+    const line=element('line',{x1:x,x2:x,y1:PAIP?ceiling:18,y2:y0,stroke:ink,class:PAIP?'step-solid-reference':cut?'reference step-cut-reference':'reference'});
     line.append(element('title',{},label+': '+n.format(value)));
     svg.append(line);
     if (PAIP) {
