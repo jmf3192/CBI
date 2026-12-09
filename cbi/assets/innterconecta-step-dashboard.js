@@ -240,7 +240,7 @@ function setupSelfEvaluation() {
   get('scoring-help').append(helpButton('Cómo funciona la autoevaluación', [
     'Las barras estiman el grado de cumplimiento de cada apartado. CBI reparte el peso de cada criterio a partes iguales entre sus subapartados y suma los cuatro resultados. Este reparto es orientativo. El CDTI publica puntuaciones máximas y umbrales por criterio.',
     'Ajusta todas las barras, incluso las que puntúas a cero. La evaluación oficial se detiene si no se alcanzan 7 puntos en el primer criterio o 15 en el segundo. El mínimo global es 50 de 100.',
-    'En caso de empate, se comparan las notas de los criterios 2, 3 y 4, por ese orden. Si persiste, prevalece el mayor porcentaje de mujeres participantes en el proyecto.',
+    'En caso de empate, se comparan las notas de los criterios 1, 2, 3 y 4, por ese orden. Si persiste, prevalece el mayor porcentaje de mujeres participantes en el proyecto.',
   ], [['BOE · art. 20.1.b', boe], ...sources([[44,'Anexo III · pp. 44–48']])]));
 
   criteria.forEach(([label, max, min], criterionIndex) => {
