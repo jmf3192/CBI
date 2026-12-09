@@ -543,7 +543,7 @@ function renderComparisons(rows) {
     for(const [key,color] of series) {
       const count=counts.get(key)||0;
       if(!count)continue;
-      const fill=make('i');fill.className=color;fill.style.width=(100*count/total)+'%';fill.title=key+': '+count;track.append(fill);
+      const fill=make('i');fill.className=color;fill.style.flexGrow=count;fill.title=key+': '+count;track.append(fill);
     }
     row.append(make('span',year),track,make('strong',fmt.format(total)));
     return row;

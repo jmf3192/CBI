@@ -19,7 +19,9 @@
 .step-metrics div { border-bottom: 1px solid var(--line); padding: 9px 0; }
 .step-metrics dt { color: var(--muted); font-size: .8rem; }
 .step-metrics dd { margin: 4px 0 0; }
+#by-composition .bar-row { grid-template-columns: max-content minmax(0,1fr) minmax(3ch,max-content); }
 .step-composition { display: flex; }
+.step-composition i { flex-basis: 0; min-width: 0; border-radius: 0; }
 .step-key { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-inline: 4px; }
 .step-composition i.granted,.step-key.granted { background: #39846a; }
 .step-composition i.denied,.step-key.denied { background: #637fbe; }
