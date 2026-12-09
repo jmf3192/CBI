@@ -4,32 +4,30 @@ export const editionParticipation = [
   {
     year: '2011', submitted: 196, approved: 57,
     regions: [['Andalucía', 105, 31], ['Galicia', 91, 26]],
-    note: 'El informe de monitorización recoge 57 aprobados. La publicación inicial recogía 58. Las 139 solicitudes restantes carecen de desglose por resultado.',
+    note: '139 solicitudes sin desglose por resultado.',
   },
   {
     year: '2013', submitted: 251, approved: 132,
     regions: [['Andalucía', 100, 41], ['Extremadura', 32, 12], ['Galicia', 119, 79]],
-    note: 'Las 119 solicitudes restantes carecen de desglose por resultado.',
+    note: '119 solicitudes sin desglose por resultado.',
   },
   {
     year: '2015', submitted: 400, approved: 131,
-    note: '780,28 M€ solicitados y 1.033 empresas distintas. Las 131 concesiones incluyen 125 del BOE y seis de Datos Abiertos CDTI. Las 269 solicitudes restantes carecen de desglose por resultado.',
+    note: '269 solicitudes sin desglose por resultado.',
   },
   {
     year: '2016', submitted: 295, approved: 64,
-    note: '480,72 M€ solicitados y 762 empresas distintas. La resolución identifica las 295 solicitudes, incluidas 221 denegadas y 10 desistidas.',
   },
   {
     year: '2018', approved: 67,
-    note: '181 expedientes identificados en las resoluciones definitivas. Total de solicitudes sin confirmar.',
+    note: '182 resultados definitivos y 1 solo en propuesta.',
   },
   {
     year: '2025', submitted: 318, approved: 100,
-    note: 'La resolución de junio recoge 267 expedientes. El CDTI publicó además resoluciones de desistimiento y exclusión.',
   },
   {
     year: '2026',
-    note: 'Plazo de solicitud hasta el 23 de diciembre de 2026 a las 12:00. Totales pendientes de publicación.',
+    note: 'Pendiente de resolución.',
   },
 ];
 

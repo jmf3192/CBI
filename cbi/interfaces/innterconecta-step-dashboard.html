@@ -7,9 +7,9 @@
   <link rel="icon" href="../../assets/favicon-conasoc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/cbi-page-guard.css">
   <link rel="stylesheet" href="../assets/paid-aragon-dashboard.css?v=20261123-3">
-  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261209-13">
+  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261210-1">
   <script defer src="../assets/cbi-data-workspace.js?v=20261110"></script>
-  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261209-13"></script>
+  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261210-1"></script>
   <script type="module" src="../assets/cbi-page-guard.js?v=20261110"></script>
 </head>
 <body data-cbi-protected data-cbi-access-code="INNTERCONECTA-STEP">
@@ -128,12 +128,11 @@
               </div>
               
               <p id="forecast-context" class="muted">Cargando la referencia histórica…</p>
-              <details><summary>Cómo se calcula</summary><p>350 escenarios reproducibles. Las puntuaciones se remuestrean de expedientes con nota en la resolución definitiva STEP 2025. Los importes se remuestrean de subvenciones concedidas y sirven como referencia de coste por plaza. Se ordenan las notas de mayor a menor y se aplica una única bolsa de crédito. El corte solo se estima para simulaciones en las que se agota el crédito tras financiar algún proyecto.</p><p>Las competidoras conocidas sustituyen solicitudes simuladas. El proyecto propio se añade a esa población cuando completa los requisitos y declara la ayuda solicitada. Los empates se ordenan al azar. Los intervalos P10–P90 describen el 80 % central de las simulaciones. Este ejercicio no reproduce la asignación territorial, la reserva temática, las reglas de desempate ni las solicitudes sin nota publicada.</p></details>
+              <details><summary>Cómo se calcula</summary><p>350 simulaciones con notas y subvenciones de STEP 2025 y una bolsa de crédito común. Las competidoras conocidas sustituyen solicitudes simuladas. El intervalo P10–P90 cubre el 80 % central. La asignación territorial, la reserva temática y los desempates oficiales quedan fuera del cálculo.</p></details>
             </details>
           </div>
         </div>
         <aside class="assessment-side">
-          <p class="small muted step-simulation-basis">Escenario 2027 basado en STEP 2025 y en las condiciones de solicitud de 2026.</p>
           <div id="forecast-results" class="summary-grid" role="status"></div>
           <div class="competition-overview">
             <section class="card competition-card">
@@ -182,7 +181,7 @@
       </div>
       <div id="historical-projects" role="tabpanel" aria-labelledby="tab-expedientes">
       <div class="history-intro">
-        <div><p class="eyebrow">DATOS PUBLICADOS</p><h2>Histórico desde 2011</h2></div>
+        <h2>Histórico desde 2011</h2>
         <button type="button" class="source-button" id="open-edition-rules" hidden>Ver criterios y temáticas</button>
       </div>
       <div class="history-years" id="edition-tabs" aria-label="Convocatoria histórica"></div>
@@ -202,8 +201,7 @@
       <p class="muted" id="history-status" role="status">Cargando el histórico…</p>
       <div class="kpis" id="history-kpis"></div>
       <section class="card" id="historical-participation" aria-labelledby="participation-title" hidden>
-        <div class="panel-heading"><h2 id="participation-title">Solicitudes y proyectos aprobados</h2><span>Totales por convocatoria</span></div>
-        <p class="small muted">Se aplican los filtros de convocatoria y programa. La tasa divide los proyectos aprobados entre las solicitudes de cada edición.</p>
+        <div class="panel-heading"><h2 id="participation-title">Solicitudes y aprobados por convocatoria</h2></div>
         <div class="step-bar-labels" id="participation-legend">
           <span><i class="step-key submitted" aria-hidden="true"></i> Solicitudes</span>
           <span><i class="step-key granted" aria-hidden="true"></i> Aprobados</span>
@@ -222,18 +220,18 @@
         </details>
       </section>
       <div class="charts-grid">
-        <section class="card score-distribution"><p class="eyebrow">COMPETENCIA</p><h3>Distribución de puntuaciones</h3><div id="by-score" class="competition-chart"></div><div id="by-score-summary" class="step-chart-summary"></div><p class="small muted">Selecciona una edición para interpretar las notas con sus criterios y su cobertura.</p></section>
+        <section class="card score-distribution"><h3>Distribución de puntuaciones</h3><div id="by-score" class="competition-chart"></div><div id="by-score-summary" class="step-chart-summary"></div></section>
         <section class="card"><h3>Ayuda concedida por año</h3><div id="by-year" class="bar-chart"></div></section>
-        <section class="card"><h3>Resultados de los expedientes</h3><p class="small muted">Porcentajes sobre los expedientes de la selección.</p><div id="by-outcome" class="bar-chart"></div></section>
-        <section class="card scatter-card"><div class="heading"><h3>Puntuación y ayuda concedida</h3><span class="small muted">Concesiones con nota publicada</span></div><div id="by-scatter" class="competition-chart"></div></section>
+        <section class="card"><h3>Resultados de la selección</h3><div id="by-outcome" class="bar-chart"></div></section>
+        <section class="card scatter-card"><h3>Puntuación y ayuda concedida</h3><div id="by-scatter" class="competition-chart"></div></section>
       </div>
       <section class="history-comparisons">
-        <article class="card"><div class="panel-heading"><h2>Mapa de calor de puntuaciones</h2><span>Tramos de 10 puntos</span></div><div id="by-heat" class="table-scroll"></div></article>
-        <article class="card"><div class="panel-heading"><h2>Composición por convocatoria</h2><span>Expedientes incorporados</span></div><div id="by-composition" class="bar-chart"></div><p class="small muted">El corte observado es la menor nota publicada entre los concedidos de la selección. Puede variar por territorio y filtros.</p></article>
+        <article class="card"><div class="panel-heading"><h2>Mapa de calor de puntuaciones</h2></div><div id="by-heat" class="table-scroll"></div></article>
+        <article class="card"><div class="panel-heading"><h2>Composición por convocatoria</h2></div><div id="by-composition" class="bar-chart"></div></article>
       </section>
       <section class="history-comparisons" aria-label="Colaboración territorial">
-        <article class="card"><div class="panel-heading"><h2>Participación por comunidad</h2><span>Proyectos concedidos</span></div><div id="by-region" class="bar-chart"></div><p class="small muted">Un proyecto puede aparecer en varias CCAA.</p></article>
-        <article class="card"><div class="panel-heading"><h2>Colaboración entre CCAA</h2><span>Pares más frecuentes</span></div><div id="by-pair" class="bar-chart"></div></article>
+        <article class="card"><div class="panel-heading"><h2>Proyectos concedidos por comunidad</h2></div><div id="by-region" class="bar-chart"></div><p class="small muted">Un proyecto puede contar en varias CCAA.</p></article>
+        <article class="card"><div class="panel-heading"><h2>Colaboración entre CCAA</h2></div><div id="by-pair" class="bar-chart"></div></article>
       </section>
       <section class="card">
         <div class="heading"><h3>Detalle de la selección</h3><span id="table-count" class="small muted"></span></div>
@@ -250,7 +248,7 @@
       </div>
       <section id="cdti-aprobados" class="step-cdti-panel" role="tabpanel" aria-labelledby="tab-cdti" hidden>
         <div class="history-intro">
-          <div><p class="eyebrow">DATOS ABIERTOS DEL CDTI</p><h2>Drones, aviación autónoma y mantenimiento ferroviario</h2></div>
+          <h2>Drones, aviación autónoma y mantenimiento ferroviario</h2>
         </div>
         <div class="card filters step-cdti-filters">
           <label>Etiqueta<select id="cdti-topic"><option value="">Todas</option><option value="rail">Mantenimiento ferroviario</option><option value="uav">Drones UAV</option><option value="both">Ambas etiquetas</option></select></label>
@@ -271,9 +269,7 @@
           </div>
         </div>
         <details class="card coverage">
-          <summary>Cobertura y método de selección</summary>
-          <p>Datos abiertos de ayudas del CDTI, 2014–2026. Datos consultados el 9 de diciembre de 2026. La selección temática se centra en aplicaciones civiles y se basa en los títulos publicados y puede omitir proyectos cuyo objeto no figura de forma explícita en el título. Incluye subvenciones y ayudas parcialmente reembolsables, de INNTERCONECTA y de otros instrumentos.</p>
-          <p>Los registros con el mismo título normalizado, fecha e instrumento se agrupan, incluidas las partes numeradas de un mismo consorcio. Las cifras suman los importes de los registros agrupados. La aportación publicada puede incluir financiación reembolsable.</p>
+          <summary>Descargar datos</summary>
           <a href="../data/innterconecta-step/cdti-movilidad.csv" download>Descargar selección en CSV</a>
           <a href="../data/innterconecta-step/cdti-movilidad-entidades.csv" download>Descargar desglose por beneficiario</a>
         </details>

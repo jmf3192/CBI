@@ -2,7 +2,7 @@ import { boe, sources, eligibilityHelp, scoringParts, historicalTopics } from '.
 import { assess, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261209-1';
 
 import { histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261209-9';
-import { editionParticipation, editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261209-13';
+import { editionParticipation, editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261210-1';
 import { projectDetails } from './innterconecta-step-project-details.js?v=20261209-5';
 
 const get = (id) => document.getElementById(id);
@@ -538,6 +538,7 @@ const outcomeSeries = [
   ['Desestimado', 'Desestimados', 'denied', '#637fbe'],
   ['Desistido', 'Desistidos', 'withdrawn', '#c8813c'],
   ['Excluido', 'Excluidos', 'excluded', '#8756a2'],
+  ['Solo en propuesta', 'Solo en propuesta', 'proposal-only', '#8293a2'],
 ];
 const scoresOf = rows => rows.map(row => num(row.puntos)).filter(Number.isFinite);
 const meanScore = scores => scores.length ? scores.reduce((sum, score) => sum + score, 0) / scores.length : NaN;
@@ -588,7 +589,7 @@ function renderScoreDistribution(rows, groups) {
   const cut = singleEdition && granted.length ? Math.min(...granted) : NaN;
   histogram(get('by-score'), scores, [
     { value: average, label: 'Nota media', color: 'navy' },
-    { value: cut, label: 'Corte observado', color: 'green', cut: true },
+    { value: cut, label: 'Menor nota concedida', color: 'green', cut: true },
   ], { series: groups });
   const stats = get('by-score-summary');
   if (!scores.length) {
@@ -599,7 +600,7 @@ function renderScoreDistribution(rows, groups) {
   metrics.className = 'step-score-references';
   if (singleEdition) metrics.append(make('strong', 'Media ' + fmt.format(average) + ' pt'));
   else metrics.append(make('small', 'La media y el corte se muestran para una sola edición con puntuaciones.'));
-  if (Number.isFinite(cut)) metrics.append(make('strong', 'Corte observado ' + fmt.format(cut) + ' pt'));
+  if (Number.isFinite(cut)) metrics.append(make('strong', 'Menor nota concedida ' + fmt.format(cut) + ' pt'));
   const coverage = make('small', fmt.format(scores.length) + ' de ' + fmt.format(rows.length) + ' expedientes con nota incorporada');
   const legend = make('div');
   legend.className = 'step-bar-labels';
@@ -662,7 +663,7 @@ function renderEditionParticipation(year, program) {
       show(edition.approved),
       edition.submitted ? percent(edition.approved, edition.submitted) : '—',
       coverage,
-      make('small', edition.note),
+      make('small', edition.note || '—'),
     ]);
   }));
 }
@@ -710,7 +711,7 @@ function renderComparisons(rows) {
     const scored = scoresOf(entries);
     const grants = groups.find(group => group.style === 'granted')?.scores || [];
     const metrics = scored.length
-      ? 'Media ' + fmt.format(meanScore(scored)) + ' pt · ' + (grants.length ? 'Corte observado ' + fmt.format(Math.min(...grants)) + ' pt' : 'Corte sin dato') + ' · ' + scored.length + '/' + total + ' con nota'
+      ? 'Media ' + fmt.format(meanScore(scored)) + ' pt · ' + (grants.length ? 'Menor nota concedida ' + fmt.format(Math.min(...grants)) + ' pt · ' : '') + scored.length + '/' + total + ' con nota'
       : 'Sin notas incorporadas';
     row.append(heading, track, labels, make('small', metrics));
     return row;
@@ -823,7 +824,7 @@ function addDownload(file,label,data) {
   get('downloads').append(a);
 }
 async function load() {
-  const files = ['proyectos.csv','socios.csv','pares_ccaa.csv','cobertura.csv?v=20261209-12','resultados_step_2025.csv','escenario_2027.csv','resultados_historicos_adicionales.csv?v=20261209-12'];
+  const files = ['proyectos.csv','socios.csv','pares_ccaa.csv','cobertura.csv?v=20261210-1','resultados_step_2025.csv','escenario_2027.csv','resultados_historicos_adicionales.csv?v=20261210-1'];
   const fetched = await Promise.allSettled(files.map(read));
   const [projects, members, pairs, , results, scenario, additionalResults] = fetched.map((r) => r.status === 'fulfilled' ? r.value : null);
   const awards = (projects?.rows || []).map((r) => ({...r,id_proyecto:r.id_proyecto || r.expediente}));

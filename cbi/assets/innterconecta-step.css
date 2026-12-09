@@ -26,6 +26,7 @@
 .bar-track i.denied,.step-key.denied { background: #637fbe; }
 .bar-track i.withdrawn,.step-key.withdrawn { background: #c8813c; }
 .bar-track i.excluded,.step-key.excluded { background: #8756a2; }
+.bar-track i.proposal-only,.step-key.proposal-only { background: #8293a2; }
 .step-volume-track i.submitted,.step-key.submitted { background: #b6c8dc; }
 #step-prob-ring { background: radial-gradient(circle at center,#fff 0 58%,transparent 59%), conic-gradient(#39846a var(--step-probability,0%),#eef2f5 0); }
 #step-prob-ring strong { position: relative; }
@@ -42,7 +43,6 @@
 }
 body[data-view=history] .call-summary .call-facts { display: grid; }
 .call-summary .call-facts > button { justify-self: start; }
-.step-simulation-basis { margin: 0 0 8px; }
 .partner-count { max-width: 170px; margin-bottom: 10px; }
 .partner-table { table-layout: fixed; }
 .partner-table th, .partner-table td { padding: 7px 3px; vertical-align: middle; white-space: normal; }
