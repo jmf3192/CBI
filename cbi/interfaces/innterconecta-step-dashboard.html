@@ -7,9 +7,9 @@
   <link rel="icon" href="../../assets/favicon-conasoc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/cbi-page-guard.css">
   <link rel="stylesheet" href="../assets/paid-aragon-dashboard.css?v=20261123-3">
-  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261126-5">
+  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261209-1">
   <script defer src="../assets/cbi-data-workspace.js?v=20261110"></script>
-  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261126-5"></script>
+  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261209-1"></script>
   <script type="module" src="../assets/cbi-page-guard.js?v=20261110"></script>
 </head>
 <body data-cbi-protected data-cbi-access-code="INNTERCONECTA-STEP">
@@ -61,15 +61,21 @@
             <section class="card">
               <h2>Presupuesto por participante</h2>
               <div id="partner-budgets"></div>
-              <details class="step-groups"><summary>Empresas vinculadas o asociadas</summary>
-                <p class="small muted">Asigna la misma etiqueta a las empresas de un mismo grupo. Deja el campo vacío para cada empresa autónoma.</p>
-                <div class="step-form" id="partner-groups"></div>
-              </details>
-              <div class="step-form">
+            </section>
+            <section class="card">
+              <div class="step-info-line"><h2>Centro de investigación a subcontratar</h2><span id="research-help"></span></div>
+              <div class="step-budget-control">
+                <label for="research">Importe incluido en el presupuesto del consorcio</label>
+                <output id="research-value" for="research">0 €</output>
+                <input type="range" id="research" min="0" max="0" step="1000" value="0">
+              </div>
+            </section>
+            <section class="card">
+              <div class="step-form step-scope-form">
                 <label>Ámbito STEP
                   <select id="scope"><option value="">Seleccionar</option><option>Digital y tecnología profunda</option><option>Tecnologías limpias y eficientes en recursos</option><option>Biotecnología</option></select>
                 </label>
-                <label>Subcontratación a organismos de investigación (€)<input type="number" id="research" min="0" step="0.01" inputmode="decimal"></label>
+
               </div>
               <label for="own-requested">Ayuda a solicitar (€)</label>
               <div class="range-number">
@@ -79,10 +85,10 @@
               <p class="small muted" id="own-limit">Completa el presupuesto y la comprobación de colaboración para habilitar este importe.</p>
             </section>
             <section class="card">
-              <h2>Intensidad de ayuda en colaboración efectiva</h2>
+              <div class="step-info-line"><h2>Intensidad en colaboración efectiva</h2><span id="rates-help"></span></div>
               <div class="table-scroll"><table class="step-table"><thead><tr><th scope="col">Actividad</th><th scope="col">Pequeña</th><th scope="col">Mediana</th><th scope="col">Gran empresa</th></tr></thead>
                 <tbody><tr><th scope="row">Investigación industrial</th><td>80 %</td><td>75 %</td><td>65 %</td></tr><tr><th scope="row">Desarrollo experimental</th><td>60 %</td><td>50 %</td><td>40 %</td></tr></tbody></table></div>
-              <p class="muted">El simulador pondera ambas intensidades según el presupuesto de cada empresa. El cálculo es un máximo teórico. La cuantía final depende del coste financiable, la evaluación y la dotación disponible por territorio.</p>
+
             </section>
           </div>
           <div id="criterios" class="input-step" role="tabpanel" aria-labelledby="tab-criterios" hidden>
@@ -90,12 +96,12 @@
               <h2>Elegibilidad 2026</h2>
               <div id="manual-eligibility"></div>
               <div class="table-scroll"><table class="step-table" aria-label="Comprobaciones de elegibilidad"><thead><tr><th scope="col">Requisito</th><th scope="col">Estado</th></tr></thead><tbody id="eligibility"></tbody></table></div>
-              <p class="muted">La reserva de 10 M€ para salud de las mujeres está sujeta a los requisitos del anexo II. Los proyectos comienzan el 1 de enero de 2027 y finalizan el 31 de diciembre de 2028 o el 30 de junio de 2029.</p>
+
             </section>
             <section class="card">
-              <h2>Autoevaluación de la propuesta</h2>
-              <div class="table-scroll"><table class="step-table"><thead><tr><th scope="col">Criterio</th><th scope="col">Máximo</th><th scope="col">Mínimo</th><th scope="col">Tu estimación</th></tr></thead><tbody id="criteria"></tbody></table></div>
-              <p class="muted">El mínimo global es de 50 puntos. La puntuación introducida es orientativa y no sustituye la evaluación del CDTI.</p>
+              <div class="step-info-line"><h2>Autoevaluación de la propuesta</h2><span id="scoring-help"></span></div>
+              <div id="criteria"></div>
+
               <a href="https://www.cdti.es/sites/default/files/2026-11/faq_itc-step_v03_2026.pdf">Preguntas frecuentes del CDTI</a>
             </section>
           </div>
@@ -112,11 +118,11 @@
                 <p id="manual-error" class="small muted" role="status"></p>
               </form>
               <div id="manual-competitor-list"></div>
-              <p class="small muted">Cada competidora sustituye una solicitud simulada dentro del volumen previsto. Introduce su puntuación y ayuda estimadas.</p>
+
             </section>
             <details class="card step-scenario">
               <summary>Ajustes del escenario 2027</summary>
-              <p class="muted">Contrasta cómo cambian el número financiable y la nota de corte al variar el crédito y el volumen de expedientes evaluados. El escenario inicial se lee del catálogo de CBI.</p>
+
               <div class="step-form">
                 <label>Crédito hipotético (€)<input type="number" id="credits" min="1" step="100000" inputmode="numeric"></label>
                 <label>Expedientes competidores previstos<input type="number" id="demand" min="1" max="2000" step="1" inputmode="numeric"></label>
@@ -158,7 +164,7 @@
           </div>
           <div class="simulation-summary">
             <section class="card probability-card"><div class="probability-ring" id="step-prob-ring"><strong id="step-prob">—</strong></div><div><h2>Probabilidad de aprobación simulada</h2><p class="small muted" id="step-prob-note">Completa los requisitos, la puntuación y la ayuda solicitada.</p></div></section>
-            <section class="card"><p class="small muted">Posición mediana simulada</p><strong class="rank-value" id="step-rank">—</strong><p class="small muted" id="step-rank-note">En el orden de puntuación.</p></section>
+            <section class="card"><p class="small muted">Posición mediana simulada</p><strong class="rank-value" id="step-rank">—</strong></section>
           </div>
           <section class="card assessment-card">
             <h2 id="eligibility-title">Pendiente de datos</h2>
@@ -196,8 +202,8 @@
       </div>
       <div id="historical-projects" role="tabpanel" aria-labelledby="tab-expedientes">
       <div class="charts-grid">
-        <section class="card score-distribution"><p class="eyebrow">COMPETENCIA</p><h3>Distribución de puntuaciones</h3><div id="by-score" class="competition-chart"></div><p class="small muted">Puntuaciones publicadas de la selección actual.</p></section>
-        <section class="card"><h3>Ayuda concedida por año</h3><p class="small muted">Dentro de la selección actual</p><div id="by-year" class="bar-chart"></div></section>
+        <section class="card score-distribution"><p class="eyebrow">COMPETENCIA</p><h3>Distribución de puntuaciones</h3><div id="by-score" class="competition-chart"></div></section>
+        <section class="card"><h3>Ayuda concedida por año</h3><div id="by-year" class="bar-chart"></div></section>
         <section class="card"><h3>Resultados de los expedientes</h3><div id="by-outcome" class="bar-chart"></div></section>
         <section class="card scatter-card"><div class="heading"><h3>Puntuación y ayuda concedida</h3><span class="small muted">Concesiones con nota publicada</span></div><div id="by-scatter" class="competition-chart"></div></section>
       </div>
@@ -227,6 +233,10 @@
       </details>
     </section>
   </main>
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <div class="panel-heading"><h2 id="help-title"></h2><form method="dialog"><button>Cerrar</button></form></div>
+    <div id="help-content"></div>
+  </dialog>
   <dialog id="rules-dialog" aria-labelledby="rules-title">
     <div class="panel-heading"><h2 id="rules-title"></h2><form method="dialog"><button>Cerrar</button></form></div>
     <div id="rules-content"></div>

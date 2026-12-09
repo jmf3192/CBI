@@ -55,8 +55,6 @@ body[data-view=history] .call-summary .call-facts { display: grid; }
 .step-requirement p { margin: 4px 0 7px; }
 .step-choices { display: inline-flex; gap: 4px; background: #f7f9fb; padding: 3px; border-radius: 6px; }
 .step-choices button { padding: 5px 9px; border: 0; background: transparent; }
-.step-choices button:first-child[aria-pressed=true] { color: #18775b; background: #e9f6f1; }
-.step-choices button:last-child[aria-pressed=true] { color: #865805; background: #fff3db; }
 .step-forecast-extra { display: grid; grid-template-columns: repeat(auto-fit,minmax(135px,1fr)); gap: 12px; margin-top: 10px; }
 .step-forecast-extra span, .step-forecast-extra strong { display: block; }
 .step-forecast-extra strong { color: var(--navy); }
@@ -87,3 +85,55 @@ body[data-view=history] .call-summary .call-facts { display: grid; }
   #historicos .kpi { padding: 14px; min-width: 0; }
   #historicos .kpi strong { overflow-wrap: anywhere; }
 }
+
+.step-info-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.step-info-line h2, .step-info-line h3 { margin: 0; }
+.step-info-line:has(h2) { margin-bottom: 12px; }
+.step-choices { margin-top: 6px; }
+.step-choices button[aria-pressed=true], .step-score-zero[aria-pressed=true] {
+  color: #233649; background: #e4e9ee; font-weight: 650;
+}
+.step-help-button {
+  flex: 0 0 25px; width: 25px; height: 25px; padding: 0; border-radius: 50%;
+  font-size: 13px; font-weight: 650; color: #3e5265; background: #f0f3f6;
+}
+#help-dialog { width: min(660px, calc(100% - 26px)); max-height: 85vh; padding: 20px; border: 1px solid var(--line); border-radius: 10px; }
+#help-dialog::backdrop { background: #00142666; }
+#help-content p { font-size: 14px; line-height: 1.55; }
+.step-score-group { border-top: 1px solid var(--line); margin: 0; padding: 10px 0; }
+.step-score-group summary { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.step-score-group summary span { flex: 1; }
+.step-score-group summary::before { content: '▸'; }
+.step-score-group[open] summary::before { content: '▾'; }
+.step-score-group summary strong { white-space: nowrap; color: var(--navy); }
+.step-score-part { margin: 10px 0 5px; }
+.step-score-part label { line-height: 1.3; }
+.step-score-scale { display: grid; grid-template-columns: minmax(0, 1fr) 66px 56px; gap: 6px; align-items: center; }
+.step-score-scale span { font-size: 11px; text-align: right; }
+.step-score-zero { padding: 3px; font-size: 10px; }
+.step-score-scale input { margin-inline: 0; }
+.step-score-scale input::-webkit-slider-runnable-track {
+  background: linear-gradient(#647b90, #647b90) 0 center / var(--step-score-fill, 0%) 100% no-repeat #e5eaf0;
+  transition: background-size .17s ease-out;
+}
+.step-score-scale input::-moz-range-progress { background: #647b90; height: 5px; border-radius: 5px; }
+.step-score-scale input::-moz-range-track { background: #e5eaf0; height: 5px; border-radius: 5px; }
+@media (prefers-reduced-motion: reduce) { .step-score-scale input::-webkit-slider-runnable-track { transition: none; } }
+#historicos #by-scatter svg { max-height: none; }
+.step-secondary .scatter-simulation .competition-chart { min-height: 0; }
+.step-secondary .scatter-simulation .step-scatter-svg { width: 100%; }
+
+.step-activity { display: flex; flex-wrap: wrap; margin-bottom: 8px; }
+.step-activity button { flex: 1 1 130px; }
+.step-budget-control { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 6px; margin: 4px 0 8px; }
+.step-budget-control > span, .step-budget-control > label { font-size: 11px; }
+.step-budget-control output { color: var(--navy); font-size: 12px; font-weight: 650; }
+.step-budget-control input { grid-column: 1/-1; margin: 0; }
+.step-budget-control input::-webkit-slider-runnable-track {
+  background: linear-gradient(#647b90, #647b90) 0 center / var(--step-score-fill, 0%) 100% no-repeat #e5eaf0;
+  transition: background-size .17s ease-out;
+}
+.step-budget-control input::-moz-range-progress { background: #647b90; height: 5px; border-radius: 5px; }
+.step-budget-control input::-moz-range-track { background: #e5eaf0; height: 5px; border-radius: 5px; }
+@media (prefers-reduced-motion: reduce) { .step-budget-control input::-webkit-slider-runnable-track { transition: none; } }
+.step-scope-form { grid-template-columns: 1fr; }

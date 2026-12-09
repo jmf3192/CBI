@@ -56,21 +56,44 @@ export function histogram(target, scores, marks = [], { PAIP = false } = {}) {
     }
   });
 }
-export function scatter(target, entries) {
-  if (!entries.length) return empty(target);
-  const width=410,height=245,x0=52,y0=199,plot=width-x0-18;
-  const max=Math.max(5e5,Math.ceil(Math.max(...entries.map((r)=>r.aid))/5e5)*5e5);
-  const svg=chart(target,'Relación entre puntuación y ayuda en euros',width,height);
-  for(let i=0;i<=4;i++) {
-    const y=y0-i*41;
-    svg.append(element('line',{x1:x0,x2:width-18,y1:y,y2:y,class:'guide'}),element('text',{x:x0-6,y:y+4,'text-anchor':'end'},n.format(max*i/4/1e6)+' M€'));
+function axisDomain(values, minSpan, floor, ceiling = Infinity) {
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const pad = Math.max(minSpan / 2, (high - low) * 0.06);
+  return [Math.max(floor, low - pad), Math.min(ceiling, high + pad)];
+}
+
+export function scatter(target, entries, { wide = false } = {}) {
+  const points = entries.filter(({ score, aid }) => Number.isFinite(score) && score >= 0 && score <= 100 && Number.isFinite(aid) && aid >= 0);
+  if (!points.length) return empty(target);
+  const width = wide ? 850 : 410;
+  const height = 245;
+  const left = 60, right = width - 18, top = 14, bottom = 205;
+  const [minScore, maxScore] = axisDomain(points.map(({ score }) => score), 6, 0, 100);
+  const [minAid, maxAid] = axisDomain(points.map(({ aid }) => aid), 100000, 0);
+  const x = value => left + (right - left) * (value - minScore) / (maxScore - minScore);
+  const y = value => bottom - (bottom - top) * (value - minAid) / (maxAid - minAid);
+  const svg = chart(target, 'Relación entre puntuación y ayuda en euros. Ejes ajustados a los datos.', width, height);
+  svg.classList.add('step-scatter-svg');
+  const aidFormat = maxAid <= 500000 ? value => n.format(value / 1000) + ' mil €' : value => n.format(value / 1e6) + ' M€';
+  for (let i = 0; i <= 4; i++) {
+    const aid = minAid + (maxAid - minAid) * i / 4;
+    const dy = y(aid);
+    svg.append(element('line', {x1:left,x2:right,y1:dy,y2:dy,class:'guide'}),
+      element('text', {x:left-6,y:dy+4,'text-anchor':'end'}, aidFormat(aid)));
   }
-  for(let i=0;i<=100;i+=20) svg.append(element('text',{x:x0+plot*i/100,y:220,'text-anchor':'middle'},i));
-  for(const {score,aid,name,color='blue'} of entries) {
-    const dot=element('circle',{cx:x0+plot*score/100,cy:y0-164*aid/max,r:color==='blue'?2.8:4.7,fill:palette[color],opacity:color==='blue'?0.65:1});
-    dot.append(element('title',{},name+' · '+n.format(score)+' puntos · '+n.format(aid)+' €'));
+  for (let i = 0; i <= 5; i++) {
+    const score = minScore + (maxScore - minScore) * i / 5;
+    const dx = x(score);
+    svg.append(element('line', {x1:dx,x2:dx,y1:top,y2:bottom,class:'guide'}),
+      element('text',{x:dx,y:bottom+17,'text-anchor':'middle'}, n.format(score)));
+  }
+  for (const {score,aid,name,color='blue'} of points) {
+    const dot = element('circle', {cx:x(score),cy:y(aid),r:color==='blue'?3:4.7,fill:palette[color],opacity:color==='blue'?0.65:1});
+    dot.append(element('title', {}, name+' · '+n.format(score)+' puntos · '+n.format(aid)+' €'));
     svg.append(dot);
   }
+  svg.append(element('text', {x:(left+right)/2,y:height-4,'text-anchor':'middle'}, 'Puntuación'));
 }
 export function wheel(target, detail, criteria) {
   const colors=['#7197ab','#637fbe','#39846a','#c8813c'];

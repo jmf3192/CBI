@@ -1,7 +1,8 @@
-import { assess, forecast, criteria, territories } from './innterconecta-step-model.js?v=20261126-3';
+import { boe, sources, eligibilityHelp, scoringParts, mobilityCases } from './innterconecta-step-help.js?v=20261209-1';
+import { assess, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261209-1';
 
-import { histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261126-5';
-import { editionRules, renderRules } from './innterconecta-step-rules.js?v=20261126-5';
+import { histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261209-1';
+import { editionRules, renderRules } from './innterconecta-step-rules.js?v=20261209-1';
 
 const get = (id) => document.getElementById(id);
 const make = (tag, text) => {
@@ -95,12 +96,13 @@ function amount() {
   return input;
 }
 const manualRequirements = [
-  ['independent', 'Al menos dos empresas son autónomas entre sí', 'Identifica también las vinculaciones o asociaciones que afecten al cálculo.'],
-  ['legal', 'Empresas constituidas y con domicilio social en España', 'Cada participante tiene personalidad jurídica propia.'],
-  ['agreement', 'Acuerdo de agrupación y representante', 'El consorcio ha firmado su acuerdo interno y designado a una empresa coordinadora.'],
-  ['timing', 'Calendario y efecto incentivador', 'La ejecución respeta las fechas de 2026 y el proyecto no ha empezado antes de presentar la solicitud.'],
-  ['applications', 'Máximo de dos solicitudes por empresa', 'Cuenta las participaciones como coordinadora y como socia.'],
-  ['documentation', 'Documentación y condiciones de las beneficiarias', 'Comprueba las declaraciones y los demás requisitos del artículo 3.'],
+  ['independent', 'Al menos dos empresas son autónomas entre sí'],
+  ['groupShare', 'Ningún grupo vinculado o asociado supera el 70 %'],
+  ['legal', 'Empresas constituidas y actividad en España'],
+  ['agreement', 'Acuerdo de agrupación y representante'],
+  ['timing', 'Calendario y efecto incentivador'],
+  ['applications', 'Máximo de dos solicitudes por empresa'],
+  ['documentation', 'Documentación y condiciones de las beneficiarias'],
 ];
 const manualStatus = new Map();
 
@@ -111,18 +113,40 @@ function partnerRow(index) {
   size.setAttribute('aria-label', 'Tipo de ' + label.toLowerCase());
   region.setAttribute('aria-label', 'CCAA de ejecución de ' + label.toLowerCase());
   const company = cellRow([label, size, region]);
-  const industrial = amount();
-  const experimental = amount();
   const budget = make('fieldset');
-  const budgetFields = make('div');
-  budgetFields.className = 'step-form';
-  budgetFields.append(field('Investigación industrial (€)', industrial), field('Desarrollo experimental (€)', experimental));
+  const controls = make('div');
+  controls.className = 'step-choices step-activity';
+  controls.setAttribute('role', 'group');
+  controls.setAttribute('aria-label', 'Actividad de ' + label.toLowerCase());
+  const partner = { company, budget, size, region, activity: '' };
+  for (const [activity, caption] of [['industrial', 'Investigación industrial'], ['experimental', 'Desarrollo experimental']]) {
+    const button = make('button', caption);
+    button.type = 'button';
+    button.setAttribute('aria-pressed', 'false');
+    button.addEventListener('click', () => {
+      partner.activity = activity;
+      for (const choice of controls.children) choice.setAttribute('aria-pressed', String(choice === button));
+      updateAssessment();
+    });
+    controls.append(button);
+  }
+  const slider = make('input');
+  slider.type = 'range';
+  slider.min = String(minimumPartnerBudget);
+  slider.max = String(maximumPartnerBudget);
+  slider.step = '1000';
+  slider.value = slider.min;
+  slider.id = 'budget-' + index;
+  slider.setAttribute('aria-label', 'Presupuesto de ' + label.toLowerCase());
+  const value = make('output');
+  value.setAttribute('for', slider.id);
+  const amountControl = make('div');
+  amountControl.className = 'step-budget-control';
+  amountControl.append(make('span', 'Presupuesto elegible'), value, slider);
   const aid = make('p');
   aid.className = 'small muted partner-aid';
-  budget.append(make('legend', label), budgetFields, aid);
-  const group = make('input');
-  group.placeholder = 'Solo si procede';
-  return { company, budget, groupField: field(label, group), aid, size, region, industrial, experimental, group };
+  budget.append(make('legend', label), controls, amountControl, aid);
+  return Object.assign(partner, { slider, value, aid });
 }
 
 function renderPartners() {
@@ -131,18 +155,64 @@ function renderPartners() {
   const active = state.partners.slice(0, count);
   get('partners').replaceChildren(...active.map((p) => p.company));
   get('partner-budgets').replaceChildren(...active.map((p) => p.budget));
-  get('partner-groups').replaceChildren(...active.map((p) => p.groupField));
+}
+
+function updateBudgetBar(slider, readout) {
+  const value = slider.valueAsNumber;
+  const min = Number(slider.min);
+  const max = Number(slider.max);
+  const fill = max > min ? 100 * (value - min) / (max - min) : 0;
+  slider.parentElement.style.setProperty('--step-score-fill', fill + '%');
+  readout.textContent = show(value, eur);
+  slider.setAttribute('aria-valuetext', readout.textContent);
 }
 
 function partnerData() {
-  return state.partners.slice(0, Number(get('partner-count').value)).map((p) => ({
-    size: p.size.value, region: p.region.value, group: p.group.value,
-    industrial: p.industrial.valueAsNumber, experimental: p.experimental.valueAsNumber,
-  }));
+  const active = state.partners.slice(0, Number(get('partner-count').value));
+  return active.map((p) => {
+    updateBudgetBar(p.slider, p.value);
+    return {
+      size: p.size.value, region: p.region.value, group: '',
+      industrial: p.activity === 'industrial' ? p.slider.valueAsNumber : 0,
+      experimental: p.activity === 'experimental' ? p.slider.valueAsNumber : 0,
+      activity: p.activity,
+    };
+  });
+}
+function helpButton(title, paragraphs, references) {
+  const button = make('button', '?');
+  button.type = 'button';
+  button.className = 'step-help-button';
+  button.setAttribute('aria-label', 'Información sobre ' + title);
+  button.setAttribute('aria-haspopup', 'dialog');
+  button.addEventListener('click', () => {
+    get('help-title').textContent = title;
+    const refs = make('div');
+    refs.className = 'step-rule-sources';
+    refs.append(...references.map(([label, url]) => link(url, label)));
+    get('help-content').replaceChildren(...paragraphs.map((p) => make('p', p)), refs);
+    get('help-dialog').showModal();
+  });
+  return button;
 }
 
+function requirementHelp(key, title) {
+  const [paragraphs, pages] = eligibilityHelp[key];
+  return helpButton(title, paragraphs, sources(pages));
+}
+
+function infoLine(titleNode, button) {
+  const line = make('div');
+  line.className = 'step-info-line';
+  line.append(titleNode, button);
+  return line;
+}
+
+const automaticRequirementKeys = ['scope', 'count', null, 'sme', 'regions', 'budget', 'share', 'research'];
+const automaticStatuses = new Map();
+
 function setupManualRequirements() {
-  for (const [key, title, explanation] of manualRequirements) {
+  for (const [key, title] of manualRequirements) {
     const row = make('article');
     row.className = 'step-requirement';
     const actions = make('div');
@@ -160,23 +230,109 @@ function setupManualRequirements() {
       });
       actions.append(button);
     }
-    const description = make('p', explanation);
-    description.className = 'small muted';
-    row.append(make('h3', title), description, actions);
+    row.append(infoLine(make('h3', title), requirementHelp(key, title)), actions);
     get('manual-eligibility').append(row);
   }
 }
+const selfEvaluation = [];
+
+function setupSelfEvaluation() {
+  get('scoring-help').append(helpButton('Cómo funciona la autoevaluación', [
+    'Las barras estiman el grado de cumplimiento de cada apartado. CBI reparte el peso de cada criterio a partes iguales entre sus subapartados y suma los cuatro resultados. Este reparto es orientativo. El CDTI publica puntuaciones máximas y umbrales por criterio.',
+    'Ajusta todas las barras, incluso las que puntúas a cero. La evaluación oficial se detiene si no se alcanzan 7 puntos en el primer criterio o 15 en el segundo. El mínimo global es 50 de 100.',
+    'En caso de empate, se comparan las notas de los criterios 2, 3 y 4, por ese orden. Si persiste, prevalece el mayor porcentaje de mujeres participantes en el proyecto.',
+  ], [['BOE · art. 20.1.b', boe], ...sources([[44,'Anexo III · pp. 44–48']])]));
+
+  criteria.forEach(([label, max, min], criterionIndex) => {
+    const group = make('details');
+    group.className = 'step-score-group';
+    group.open = criterionIndex === 0;
+    const summary = make('summary');
+    const subtotal = make('strong', '— / ' + max);
+    summary.append(make('span', label), subtotal);
+    group.append(summary);
+    if (min) group.append(make('small', 'Umbral CDTI: ' + min + ' puntos'));
+    const controls = scoringParts[criterionIndex].map(([title, explanation, page], index) => {
+      const row = make('div');
+      row.className = 'step-score-part';
+      const slider = make('input');
+      slider.type = 'range';
+      slider.min = '0';
+      slider.max = '100';
+      slider.step = '5';
+      slider.value = '0';
+      slider.id = 'self-score-' + criterionIndex + '-' + index;
+      slider.setAttribute('aria-valuetext', 'Sin valorar');
+      slider.addEventListener('input', () => { slider.dataset.rated = 'true'; });
+      slider.addEventListener('change', updateAssessment);
+      const caption = make('label', title);
+      caption.htmlFor = slider.id;
+      const reference = [['BOE · art. 20.1.b', boe], ...sources([[page,'Memoria técnica · p. ' + page]])];
+      const readout = make('span', 'Sin valorar');
+      const zero = make('button', 'Marcar 0');
+      zero.type = 'button';
+      zero.className = 'step-score-zero';
+      zero.setAttribute('aria-label', 'Marcar cero en ' + title);
+      zero.addEventListener('click', () => {
+        slider.value = '0';
+        slider.dataset.rated = 'true';
+        updateAssessment();
+      });
+      const scale = make('div');
+      scale.className = 'step-score-scale';
+      scale.append(slider, readout, zero);
+      row.append(infoLine(caption, helpButton(title, [explanation], reference)), scale);
+      group.append(row);
+      return { slider, readout, zero };
+    });
+    selfEvaluation.push({ controls, subtotal, max });
+    get('criteria').append(group);
+  });
+}
+
+function collectScores() {
+  return selfEvaluation.map(({ controls, subtotal, max }) => {
+    for (const { slider, readout, zero } of controls) {
+      const value = slider.valueAsNumber;
+      const rated = slider.dataset.rated === 'true';
+      slider.parentElement.style.setProperty('--step-score-fill', value + '%');
+      readout.textContent = rated ? value + ' %' : 'Sin valorar';
+      slider.setAttribute('aria-valuetext', readout.textContent);
+      zero.setAttribute('aria-pressed', String(rated && value === 0));
+    }
+    const ready = controls.every(({ slider }) => slider.dataset.rated === 'true');
+    const points = ready ? Math.round(max * controls.reduce((sum, { slider }) => sum + slider.valueAsNumber, 0) / controls.length) / 100 : NaN;
+    subtotal.textContent = show(points) + ' / ' + max;
+    return points;
+  });
+}
+
 function updateAssessment() {
+  const partners = partnerData();
+  const research = get('research');
+  research.max = String(Math.min(4000000, partners.reduce((sum, p) => sum + p.industrial + p.experimental, 0)));
+  research.disabled = research.max === '0';
+  updateBudgetBar(research, get('research-value'));
   const model = assess({
-    partners: partnerData(),
+    partners,
     research: get('research').valueAsNumber,
     scope: get('scope').value,
     independent: manualStatus.get('independent') ?? null,
+    groupShare: manualStatus.get('groupShare') ?? null,
     checked: manualRequirements.slice(1).every(([key]) => manualStatus.get(key) === true),
-    scores: [...get('criteria').querySelectorAll('input')].map((p) => p.valueAsNumber),
+    scores: collectScores(),
   });
   const status = (x) => x === true ? 'Cumple' : x === false ? 'No cumple' : 'Pendiente';
-  get('eligibility').replaceChildren(...model.eligibility.filter((_, i) => i !== 2 && i !== model.eligibility.length - 1).map(([label, result]) => cellRow([label, status(result)])));
+  model.eligibility.forEach(([label, result], i) => {
+    const key = automaticRequirementKeys[i];
+    if (!key) return;
+    if (!automaticStatuses.has(key)) {
+      const indicator = make('span');
+      automaticStatuses.set(key, indicator);
+      get('eligibility').append(cellRow([infoLine(make('span', label), requirementHelp(key, label)), indicator]));
+    }
+    automaticStatuses.get(key).textContent = status(result);
+  });
   const failed = model.eligibility.filter(([, r]) => r === false).length;
   const pending = model.eligibility.filter(([, r], i) => i !== 2 && i !== model.eligibility.length - 1 && r === null).length
     + manualRequirements.filter(([key]) => manualStatus.get(key) !== true).length;
@@ -191,7 +347,7 @@ function updateAssessment() {
   get('assessment-budget').textContent = 'Presupuesto elegible: ' + show(model.total, eur);
   syncRequested(model.maxAid);
   updateForecast();
-  get('assessment-note').textContent = model.scorePass == null ? 'Completa la autoevaluación para comprobar los mínimos de puntuación.' : model.scorePass ? 'Superas los mínimos de puntuación introducidos.' : 'La puntuación introducida no alcanza todos los mínimos.';
+  get('assessment-note').textContent = model.scorePass == null ? 'Autoevaluación pendiente.' : model.scorePass ? 'Umbrales alcanzados.' : 'Umbrales pendientes.';
   state.partners.slice(0, model.aid?.length || Number(get('partner-count').value)).forEach((p, i) => {
     p.aid.textContent = model.aid ? 'Ayuda máxima: ' + show(model.aid[i], eur) : '';
   });
@@ -202,22 +358,23 @@ function syncRequested(max) {
   req.disabled=range.disabled=!available;
   req.max=range.max=available ? String(Math.floor(max*100)/100) : '0';
   range.value=available && req.value ? String(Math.min(req.valueAsNumber,max)) : '0';
-  get('own-limit').textContent=available ? 'Máximo teórico: '+show(max,eur) : 'Completa el presupuesto y la comprobación de colaboración para habilitar este importe.';
+  get('own-limit').textContent=available ? 'Máximo teórico: '+show(max,eur) : 'Pendiente de presupuesto y colaboración.';
   req.setCustomValidity(available&&req.valueAsNumber>max ? 'La ayuda solicitada supera el máximo teórico.' : '');
 }
 function setupApplication() {
-  get('criteria').replaceChildren(...criteria.map(([label,max,min]) => {
-    const input = amount();
-    input.max = max;
-    input.setAttribute('aria-label', label);
-    return cellRow([label,String(max),min ? String(min) : '—',input]);
-  }));
+  setupSelfEvaluation();
+  get('rates-help').append(requirementHelp('rates', 'Intensidades de ayuda'));
+  get('research-help').append(requirementHelp('research', 'Subcontratación a organismos de investigación'));
   get('own-range').addEventListener('input',()=>{
     get('own-requested').value=get('own-range').valueAsNumber>0?get('own-range').value:'';
   });
   get('solicitud').addEventListener('input', (event) => {
     if (event.target.closest('#escenario')) return;
     if (event.target.id === 'partner-count') renderPartners();
+    if (event.target.id.startsWith('self-score-')) {
+      collectScores();
+      return;
+    }
     updateAssessment();
   });
   wheel(get('step-score-wheel'),get('step-weight-detail'),criteria);
@@ -246,7 +403,7 @@ function updateForecast() {
   const chance=f?.ownChance;
   get('step-prob').textContent=chance == null ? '—' : Intl.NumberFormat('es-ES',{style:'percent',maximumFractionDigits:1}).format(chance);
   get('step-prob-ring').style.setProperty('--step-probability',((chance??0)*100)+'%');
-  get('step-prob-note').textContent=chance == null ? 'Completa los requisitos, la puntuación y la ayuda solicitada.' : 'Frecuencia de financiación en los escenarios nacionales simulados.';
+  get('step-prob-note').textContent=chance == null ? 'Pendiente de requisitos, nota e importe.' : 'Frecuencia en los escenarios simulados.';
   get('step-rank').textContent=show(f?.ownRank);
   state.estimate = f;
   renderForecastCharts();
@@ -335,6 +492,9 @@ function bars(id, entries, formatter = fmt) {
 const publishedRegions = (r) => (r.ccaa_consorcio_cdti || '').split('|').map((x) => x.trim()).filter(Boolean);
 const caseRegions = (r) => publishedRegions(r).length ? publishedRegions(r).join(', ') : r.ccaa_convocatoria ? r.ccaa_convocatoria + ' (ámbito)' : '—';
 const caseText = (r) => r.expediente || r.acronimo || r.id_proyecto;
+const mobilityCategory = 'movilidad';
+const mobilityLabel = 'Drones, aviación autónoma y mantenimiento ferroviario';
+
 function selectedRows() {
   const filter = Object.fromEntries(['program','year','region','outcome','search','order'].map((id) => [id,get(id).value]));
   const q = normal(filter.search).trim();
@@ -342,7 +502,7 @@ function selectedRows() {
   const order = {year:byYear,points:(a,b) => (num(b.puntos) || -1) - (num(a.puntos) || -1) || byYear(a,b),aid:(a,b) => (num(b.subvencion_eur) || -1) - (num(a.subvencion_eur) || -1) || byYear(a,b)};
   return state.rows.filter((r) =>
     (!filter.program || r.programa === filter.program) &&
-    (!filter.year || r.anio_convocatoria === filter.year) &&
+    (!filter.year || (filter.year === mobilityCategory ? mobilityCases.has(r.id_proyecto) || mobilityCases.has(r.expediente) : r.anio_convocatoria === filter.year)) &&
     (!filter.region || [...publishedRegions(r),r.ccaa_convocatoria].includes(filter.region)) &&
     (!filter.outcome || r.resultado === filter.outcome) &&
     (!q || normal([caseText(r),r.titulo,r.representante,...(state.members.get(r.id_proyecto) || []).map((m) => m.entidad)].join(' ')).includes(q))
@@ -386,7 +546,7 @@ function renderHistory() {
   get('open-edition-rules').hidden = !editionRules[get('year').value];
   const awards = rows.filter((r) => r.resultado === 'Concedido');
   const amounts = awards.map((r) => num(r.subvencion_eur)).filter(Number.isFinite);
-  get('history-status').textContent = fmt.format(rows.length) + ' expedientes en la selección';
+  get('history-status').textContent = fmt.format(rows.length) + ' expedientes en la selección' + (get('year').value === mobilityCategory ? ' · selección temática a partir de los títulos publicados' : '');
   renderMetrics(get('history-kpis'), [
     ['Concesiones',fmt.format(awards.length)],
     ['Subvención concedida',show(amounts.length ? amounts.reduce((a,b) => a+b,0) : NaN,eur)],
@@ -402,7 +562,7 @@ function renderHistory() {
   bars('by-year',[...aidByYear].sort(([a],[b])=>a.localeCompare(b)),compactEur);
   bars('by-outcome',tally(rows.map((r)=>r.resultado)).sort((a,b)=>b[1]-a[1]));
   histogram(get('by-score'),rows.map((r)=>num(r.puntos)).filter(Number.isFinite));
-  scatter(get('by-scatter'),awards.map((r)=>({score:num(r.puntos),aid:num(r.subvencion_eur),name:caseText(r)})).filter((r)=>Number.isFinite(r.score)&&Number.isFinite(r.aid)));
+  scatter(get('by-scatter'),awards.map((r)=>({score:num(r.puntos),aid:num(r.subvencion_eur),name:caseText(r)})).filter((r)=>Number.isFinite(r.score)&&Number.isFinite(r.aid)), { wide: true });
   renderComparisons(rows);
   get('table-count').textContent=fmt.format(rows.length)+' expedientes';
   for(const btn of get('edition-tabs').querySelectorAll('button'))btn.setAttribute('aria-pressed',btn.dataset.year===get('year').value);
@@ -512,8 +672,10 @@ async function load() {
   ])));
   options('program',[...state.rows,...editions].map((r) => r.programa));
   options('year',[...state.rows,...editions].map((r) => r.anio_convocatoria),true);
+  get('year').add(new Option(mobilityLabel, mobilityCategory));
   for(const option of get('year').options) {
-    const button=make('button',option.value || 'Todos desde 2011');button.type='button';button.dataset.year=option.value;
+    const label = option.value === mobilityCategory ? mobilityLabel : option.value || 'Todos desde 2011';
+    const button=make('button',label);button.type='button';button.dataset.year=option.value;
     button.addEventListener('click',()=>{get('year').value=option.value;state.page=0;renderHistory();});
     get('edition-tabs').append(button);
   }

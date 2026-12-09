@@ -7,10 +7,13 @@ export const criteria = [
 ];
 const rates = { small: [0.80, 0.60], medium: [0.75, 0.50], large: [0.65, 0.40] };
 
-export function assess({ partners, research, scope, independent, checked, scores }) {
+export const minimumPartnerBudget = 175000;
+export const maximumPartnerBudget = 4000000 * 0.7;
+
+export function assess({ partners, research, scope, independent, checked, scores, groupShare = true }) {
   const validAmount = (value) => Number.isFinite(value) && value >= 0;
   const sum = (values) => values.reduce((a, b) => a + b, 0);
-  const costed = partners.every((p) => validAmount(p.industrial) && validAmount(p.experimental));
+  const costed = partners.every((p) => p.activity !== '' && validAmount(p.industrial) && validAmount(p.experimental));
   const costs = partners.map((p) => costed ? p.industrial + p.experimental : 0);
   const total = sum(costs);
   const groups = new Map();
@@ -28,12 +31,12 @@ export function assess({ partners, research, scope, independent, checked, scores
     ['Al menos dos empresas autónomas y grupos de vinculación revisados', independent],
     ['Al menos una pyme', sizing ? partners.some((p) => p.size !== 'large') : null],
     ['Al menos dos CCAA elegibles y una por empresa', partners.every((p) => territories.includes(p.region)) ? regions.size >= 2 : null],
-    ['Presupuesto total entre 1 y 4 M€ y mínimo de 175.000 € por empresa', costed ? total >= 1e6 && total <= 4e6 && costs.every((a) => a >= 175000) : null],
-    ['Participación máxima del 70 % por empresa o grupo vinculado', costed && total > 0 ? shares.every((a) => 10 * a <= 7 * total) : null],
+    ['Presupuesto total entre 1 y 4 M€ y mínimo de 175.000 € por empresa', costed ? total >= 1e6 && total <= 4e6 && costs.every((a) => a >= minimumPartnerBudget) : null],
+    ['Participación máxima del 70 % por empresa', costed && total > 0 ? shares.every((a) => 10 * a <= 7 * total) : null],
     ['Subcontratación de investigación de al menos el 10 %', total > 0 && validAmount(research) ? 10 * research >= total && research <= total : null],
     ['Resto de condiciones y documentación revisadas', checked ? true : null],
   ];
-  const aid = costed && sizing && eligibility[2][1] === true && eligibility[3][1] === true && eligibility[6][1] === true
+  const aid = costed && sizing && groupShare === true && eligibility[2][1] === true && eligibility[3][1] === true && eligibility[6][1] === true
     ? partners.map((p) => p.industrial * rates[p.size][0] + p.experimental * rates[p.size][1]) : null;
   const scored = scores.length === criteria.length && scores.every((v, i) => validAmount(v) && v <= criteria[i][1]);
   const score = scored ? sum(scores) : null;
