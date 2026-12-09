@@ -60,8 +60,9 @@ function bindTabs() {
         get(item.getAttribute('aria-controls')).hidden = item !== tab;
       }
       if (tab.parentElement.classList.contains('tabs')) {
-        document.body.dataset.view = tab.id === 'tab-historico' ? 'history' : 'simulation';
-        get('page-title').textContent = tab.id === 'tab-historico' ? 'INNTERCONECTA · Data room' : 'Simulador de solicitud INNTERCONECTA STEP';
+        document.body.dataset.view = tab.id === 'tab-solicitud' ? 'simulation' : 'history';
+        get('page-title').textContent = ({ 'tab-historico': 'INNTERCONECTA · Data room', 'tab-cdti': 'Proyectos aprobados por el CDTI' })[tab.id] || 'Simulador de solicitud INNTERCONECTA STEP';
+        if (tab.id === 'tab-cdti') loadCdti();
       }
       if (focus) tab.focus();
     };
@@ -703,6 +704,73 @@ async function load() {
     const notice = make('p','No se pudieron abrir: ' + missing.join(', ') + '.');
     notice.setAttribute('role','status');
     get('history-status').after(notice);
+  }
+}
+
+let cdtiRows;
+let loadingCdti = false;
+let cdtiPage = 0;
+const cdtiPageSize = 25;
+const cdtiFilters = ['cdti-topic','cdti-year','cdti-instrument','cdti-search'];
+
+function catalogueCell(main, detail) {
+  const box = make('div');
+  box.append(make('strong', main || '—'));
+  if (detail) box.append(make('small', detail));
+  return box;
+}
+
+function renderCdti() {
+  const [topic, year, instrument, search] = cdtiFilters.map(id => get(id).value);
+  const query = normal(search).trim().split(/\s+/).filter(Boolean);
+  const selection = cdtiRows.filter(row => {
+    const topicMatches = !topic || row.tema === topic || (row.tema === 'Ambos ámbitos' && topic !== 'Ambos ámbitos');
+    return topicMatches && (!year || row.fecha.endsWith(year)) && (!instrument || row.instrumento === instrument) &&
+      query.every(word => row.searchable.includes(word));
+  });
+  const pages = Math.max(1, Math.ceil(selection.length / cdtiPageSize));
+  cdtiPage = Math.min(cdtiPage, pages - 1);
+  get('cdti-status').textContent = fmt.format(selection.length) + ' de ' + fmt.format(cdtiRows.length) + ' proyectos · 2014–2026';
+  get('cdti-rows').replaceChildren(...selection.slice(cdtiPage * cdtiPageSize, (cdtiPage + 1) * cdtiPageSize).map(row => cellRow([
+    catalogueCell(row.proyecto, row.tema), row.fecha, catalogueCell(row.beneficiarios.replaceAll(' | ', ' · '), row.ccaa.replaceAll(' | ', ' · ')),
+    catalogueCell(row.instrumento, row.tipo), show(num(row.presupuesto), eur), show(num(row.aportacion), eur), link(row.fuente, 'CDTI ' + row.fecha.slice(-4)),
+  ])));
+  if (!selection.length) {
+    const empty = cellRow(['Sin proyectos con esos filtros.']);
+    empty.firstElementChild.colSpan = 7;
+    get('cdti-rows').append(empty);
+  }
+  get('cdti-pagination').hidden = pages <= 1;
+  get('cdti-page').textContent = (cdtiPage + 1) + ' de ' + pages;
+  get('cdti-prev').disabled = cdtiPage === 0;
+  get('cdti-next').disabled = cdtiPage === pages - 1;
+}
+
+async function loadCdti() {
+  if (loadingCdti || cdtiRows || document.body.dataset.cbiAccess !== 'granted') return;
+  loadingCdti = true;
+  get('cdti-status').textContent = 'Cargando proyectos aprobados…';
+  try {
+    const { rows } = await read('cdti-movilidad.csv?v=20261209-3');
+    if (!rows.length) throw Error('Catálogo vacío');
+    cdtiRows = rows.map(row => ({
+      ...row,
+      sortDate: row.fecha.split('/').reverse().join(''),
+      searchable: normal([row.proyecto,row.beneficiarios,row.ccaa].join(' ')),
+    })).sort((a,b) => b.sortDate.localeCompare(a.sortDate) || a.proyecto.localeCompare(b.proyecto,'es'));
+    options('cdti-year', cdtiRows.map(row => row.fecha.slice(-4)), true);
+    options('cdti-instrument', cdtiRows.map(row => row.instrumento));
+    for (const id of cdtiFilters) get(id).addEventListener(id === 'cdti-search' ? 'input' : 'change', () => { cdtiPage = 0; renderCdti(); });
+    get('cdti-prev').addEventListener('click', () => { cdtiPage--; renderCdti(); });
+    get('cdti-next').addEventListener('click', () => { cdtiPage++; renderCdti(); });
+    renderCdti();
+  } catch {
+    const retry = make('button', 'Reintentar');
+    retry.type = 'button';
+    retry.addEventListener('click', loadCdti);
+    get('cdti-status').replaceChildren('No se pudo cargar el catálogo del CDTI. ', retry);
+  } finally {
+    loadingCdti = false;
   }
 }
 

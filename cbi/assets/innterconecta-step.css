@@ -137,3 +137,13 @@ body[data-view=history] .call-summary .call-facts { display: grid; }
 .step-budget-control input::-moz-range-track { background: #e5eaf0; height: 5px; border-radius: 5px; }
 @media (prefers-reduced-motion: reduce) { .step-budget-control input::-webkit-slider-runnable-track { transition: none; } }
 .step-scope-form { grid-template-columns: 1fr; }
+
+.step-cdti-filters { grid-template-columns: minmax(160px, .9fr) minmax(120px, .5fr) minmax(180px, 1fr) minmax(220px, 1.4fr); }
+.step-cdti-filters label { grid-column: auto; }
+.cdti-project-table { min-width: 860px; }
+.cdti-project-table td:nth-child(5), .cdti-project-table td:nth-child(6) { white-space: nowrap; text-align: right; }
+.cdti-project-table td:last-child { white-space: nowrap; }
+.cdti-project-table td:first-child strong { font-weight: 650; }
+#cdti-aprobados > .card { margin-bottom: 16px; }
+@media (max-width: 900px) { .step-cdti-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 470px) { .step-cdti-filters { grid-template-columns: 1fr; } }
