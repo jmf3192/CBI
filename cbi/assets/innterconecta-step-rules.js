@@ -1,72 +1,35 @@
 import { criteria } from './innterconecta-step-model.js?v=20261126-3';
 
-const earlyMonitoring = ['CDTI · informe de monitorización, tabla 2', 'https://www.cdti.es/sites/default/files/2023-05/33769_83832019115053.cleaned_compressed.pdf#page=15'];
-
 export const editionParticipation = [
   {
     year: '2011', submitted: 196, approved: 57,
     regions: [['Andalucía', 105, 31], ['Galicia', 91, 26]],
     note: 'El informe de monitorización recoge 57 aprobados. La publicación inicial recogía 58. Las 139 solicitudes restantes carecen de desglose por resultado.',
-    sources: [
-      ['CDTI · solicitudes de 2011', 'https://www.cdti.es/sites/default/files/2023-05/7921_4104102012123517_compressed.pdf#page=15'],
-      earlyMonitoring,
-    ],
   },
   {
     year: '2013', submitted: 251, approved: 132,
     regions: [['Andalucía', 100, 41], ['Extremadura', 32, 12], ['Galicia', 119, 79]],
     note: 'Las 119 solicitudes restantes carecen de desglose por resultado.',
-    sources: [
-      ['CDTI · solicitudes de 2013', 'https://www.cdti.es/sites/default/files/2023-05/9_40007_225225201412403_compressed.pdf#page=7'],
-      earlyMonitoring,
-      ['Agencia IDEA · Andalucía', 'https://www.famp.es/export/sites/famp/.galleries/documentos-europa2020/DOC-1.3.pdf#page=92'],
-      ['Eurocarne · datos CDTI de Extremadura', 'https://eurocarne.com/noticias/codigo/26311'],
-      ['Estudio con datos del CDTI · Galicia', 'https://dialnet.unirioja.es/descarga/articulo/7990246.pdf#page=6'],
-    ],
   },
   {
     year: '2015', submitted: 400, approved: 131,
     note: '780,28 M€ solicitados y 1.033 empresas distintas. Las 131 concesiones incluyen 125 del BOE y seis de Datos Abiertos CDTI. Las 269 solicitudes restantes carecen de desglose por resultado.',
-    sources: [
-      ['CDTI · ficha de la convocatoria', 'https://www.cdti.es/ayudas/feder-innterconecta-2015'],
-      ['CDTI · propuestas presentadas', 'https://www.cdti.es/sites/default/files/2023-05/propuestas_presentadas_2015.pdf#page=1'],
-      ['CDTI · proyectos aprobados', 'https://www.cdti.es/sites/default/files/2023-10/informe_de_monitorizacion_interconecta_2015.pdf#page=11'],
-      ['Hacienda · importe de las concesiones posteriores', 'https://www.dgfc.sepg.hacienda.gob.es/sitios/dgfc/es-ES/ipr/fcp1420/gs/feder/cs/Documents/Informe_Ejecucion_POCINT_anualidades_2014-2015.pdf#page=87'],
-    ],
   },
   {
     year: '2016', submitted: 295, approved: 64,
     note: '480,72 M€ solicitados y 762 empresas distintas. La resolución identifica las 295 solicitudes, incluidas 221 denegadas y 10 desistidas.',
-    sources: [
-      ['CDTI · ficha de la convocatoria', 'https://www.cdti.es/ayudas/feder-innterconecta-2016'],
-      ['CDTI · propuestas presentadas', 'https://www.cdti.es/sites/default/files/2023-05/Propuestas%20presentadas%202016.pdf#page=1'],
-      ['CDTI · resolución definitiva', 'https://www.cdti.es/sites/default/files/2023-05/2016_Resoluci%C3%B3n%20definitiva%20ITC%202016.pdf'],
-      ['CDTI · informe anual', 'https://www.cdti.es/sites/default/files/2023-05/10_41041_162162201891844_compressed.pdf#page=22'],
-    ],
   },
   {
-    year: '2018', submitted: 187, approved: 67,
-    note: 'Solicitudes según una fuente sectorial. Las concesiones y desestimaciones proceden de las resoluciones del CDTI.',
-    estimated: true,
-    sources: [
-      ['AROSA I+D · solicitudes', 'https://arosaicdotcom.wordpress.com/2018/10/23/evaluacion-cdti-convocatoria-feder-interconecta-2018/'],
-      ['CDTI · ficha y resoluciones', 'https://www.cdti.es/ayudas/feder-innterconecta-2018'],
-      ['CDTI · listado de desestimados del 28/12/2018', 'https://www.cdti.es/sites/default/files/2023-05/2018_resolucion_definitiva_desestimados.pdf'],
-    ],
+    year: '2018', approved: 67,
+    note: '181 expedientes identificados en las resoluciones definitivas. Total de solicitudes sin confirmar.',
   },
   {
     year: '2025', submitted: 318, approved: 100,
     note: 'La resolución de junio recoge 267 expedientes. El CDTI publicó además resoluciones de desistimiento y exclusión.',
-    sources: [
-      ['CDTI · 318 solicitudes', 'https://www.cdti.es/sites/default/files/2026-03/resolucion_de_modificacion_de_convocatoria_y_ampliacion_de_presupuesto.pdf#page=1'],
-      ['CDTI · 100 proyectos aprobados', 'https://www.cdti.es/noticias/cdti-innovacion-feder-resolucion-innterconecta-step-2025-147-millones'],
-      ['CDTI · resoluciones de la edición', 'https://www.cdti.es/ayudas/innterconecta-step-2025'],
-    ],
   },
   {
     year: '2026',
     note: 'Plazo de solicitud hasta el 23 de diciembre de 2026 a las 12:00. Totales pendientes de publicación.',
-    sources: [['CDTI · convocatoria 2026', 'https://www.cdti.es/ayudas/innterconecta-step-2026']],
   },
 ];
 
@@ -215,7 +178,7 @@ function node(tag, label, className) {
   return element;
 }
 
-export function renderRules(target, rules) {
+export function renderRules(target, rules, showSources = true) {
   const grid = node('div', '', 'step-rule-grid');
   const scores = node('section', '', 'step-rule-scores');
   const criteriaList = node('ol');
@@ -238,12 +201,6 @@ export function renderRules(target, rules) {
     themes.append(node('h4', title), list);
   }
   grid.append(scores, themes);
-  const sources = node('div', '', 'step-rule-sources');
-  for (const [label, url] of rules.sources) {
-    const anchor = node('a', label);
-    anchor.href = url;
-    sources.append(anchor);
-  }
   const facts = node('dl', '', 'step-metrics');
   for (const [label, value] of rules.facts || []) {
     const item = node('div');
@@ -256,5 +213,13 @@ export function renderRules(target, rules) {
     context.append(node('h3', 'Datos de la convocatoria'), facts);
     target.append(context);
   }
-  target.append(node('h3', 'Fuentes'), sources);
+  if (showSources) {
+    const sources = node('div', '', 'step-rule-sources');
+    for (const [label, url] of rules.sources) {
+      const anchor = node('a', label);
+      anchor.href = url;
+      sources.append(anchor);
+    }
+    target.append(node('h3', 'Fuentes'), sources);
+  }
 }

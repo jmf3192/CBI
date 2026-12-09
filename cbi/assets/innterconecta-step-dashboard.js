@@ -2,7 +2,7 @@ import { boe, sources, eligibilityHelp, scoringParts, historicalTopics } from '.
 import { assess, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261209-1';
 
 import { histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261209-9';
-import { editionParticipation, editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261209-12';
+import { editionParticipation, editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261209-13';
 import { projectDetails } from './innterconecta-step-project-details.js?v=20261209-5';
 
 const get = (id) => document.getElementById(id);
@@ -385,15 +385,15 @@ function setupApplication() {
   setupManualRequirements();
   renderPartners();
   updateAssessment();
-  get('open-current-rules').addEventListener('click', () => openRules('2026'));
+  get('open-current-rules').addEventListener('click', () => openRules('2026', true));
   get('open-edition-rules').addEventListener('click', () => openRules(get('year').value));
 }
 
-function openRules(year) {
+function openRules(year, showSources = false) {
   const entry = editionRules[year];
   if (!entry) return;
   get('rules-title').textContent = entry.title;
-  renderRules(get('rules-content'), entry);
+  renderRules(get('rules-content'), entry, showSources);
   get('rules-dialog').showModal();
 }
 function updateForecast() {
@@ -616,26 +616,29 @@ function renderEditionParticipation(year, program) {
   ));
   get('historical-participation').hidden = !editions.length;
   const maxSubmitted = Math.max(...editionParticipation.map(edition => edition.submitted ?? 0));
-  const chart = editions.filter(edition => edition.submitted).map(edition => {
+  const chart = editions.filter(edition => Number.isFinite(edition.approved)).map(edition => {
     const row = make('div');
     row.className = 'step-volume-row';
     const heading = make('div');
     heading.className = 'step-outcome-heading';
     heading.append(
       make('strong', edition.year),
-      make('span', fmt.format(edition.approved) + ' aprobados de ' + fmt.format(edition.submitted) +
-        ' solicitudes' + (edition.estimated ? ' estimadas' : '')),
+      make('span', fmt.format(edition.approved) + ' aprobados' +
+        (edition.submitted ? ' de ' + fmt.format(edition.submitted) + ' solicitudes' : ' · total de solicitudes sin confirmar')),
     );
     const track = make('div');
     track.className = 'bar-track step-volume-track';
     track.setAttribute('aria-hidden', 'true');
-    const submitted = make('i');
-    submitted.className = edition.estimated ? 'submitted estimated' : 'submitted';
-    submitted.style.width = (100 * edition.submitted / maxSubmitted) + '%';
+    if (edition.submitted) {
+      const submitted = make('i');
+      submitted.className = 'submitted';
+      submitted.style.width = (100 * edition.submitted / maxSubmitted) + '%';
+      track.append(submitted);
+    }
     const approved = make('i');
     approved.className = 'granted';
     approved.style.width = (100 * edition.approved / maxSubmitted) + '%';
-    track.append(submitted, approved);
+    track.append(approved);
     row.append(heading, track);
     return row;
   });
@@ -648,22 +651,18 @@ function renderEditionParticipation(year, program) {
   get('by-participation-region').replaceChildren(...territories);
   get('by-participation').replaceChildren(...editions.map(edition => {
     const records = state.rows.filter(row => row.anio_convocatoria === edition.year).length;
-    const sources = make('div');
-    sources.className = 'step-rule-sources';
-    sources.append(...edition.sources.map(([label, url]) => link(url, label)));
-    if (edition.note) sources.append(make('small', edition.note));
     const coverage = make('div', records ? fmt.format(records) + ' en CBI' : 'Pendiente');
     if (edition.submitted && records < edition.submitted) {
       const gap = edition.submitted - records;
-      coverage.append(make('small', fmt.format(gap) + ' sin ficha en CBI' + (edition.estimated ? ' (estimación)' : '')));
+      coverage.append(make('small', fmt.format(gap) + ' sin ficha en CBI'));
     }
     return cellRow([
       edition.year,
-      edition.submitted ? fmt.format(edition.submitted) + (edition.estimated ? ' (est.)' : '') : '—',
+      edition.submitted ? fmt.format(edition.submitted) : '—',
       show(edition.approved),
-      edition.submitted ? percent(edition.approved, edition.submitted) + (edition.estimated ? ' (est.)' : '') : '—',
+      edition.submitted ? percent(edition.approved, edition.submitted) : '—',
       coverage,
-      sources,
+      make('small', edition.note),
     ]);
   }));
 }
@@ -771,13 +770,6 @@ function renderHistory() {
 function openCase(r) {
   const detail = get('case-detail');
   get('case-title').textContent = caseText(r);
-  const sources = make('p');
-  sources.append(link(r.fuente_url,'Resolución oficial'));
-  for (const [urls,label] of [[r.fuente_presupuesto_url,'Presupuesto'],[r.fuente_ccaa_proyecto_url,'CCAA CDTI']]) {
-    for (const u of (urls || '').split('|').map((v) => v.trim()).filter(Boolean)) {
-      if (u !== r.fuente_url) sources.append(' · ',link(u,label));
-    }
-  }
   const metrics = make('dl');
   metrics.className = 'step-metrics';
   renderMetrics(metrics,[
@@ -788,7 +780,7 @@ function openCase(r) {
   detail.replaceChildren();
   if (r.titulo) detail.append(make('h3',r.titulo));
   appendTopics(detail, historyTopics(r));
-  detail.append(metrics,sources);
+  detail.append(metrics);
   if (r.referencia_sede) detail.append(make('p','Referencia en sede electrónica ' + r.referencia_sede));
   if (r.fecha_resolucion) detail.append(make('p','Resolución publicada el ' + r.fecha_resolucion + '.'));
   if (r.fecha_aprobacion_datos_abiertos) detail.append(make('p','Fecha de aprobación en Datos Abiertos ' + r.fecha_aprobacion_datos_abiertos));
@@ -830,17 +822,10 @@ function addDownload(file,label,data) {
   a.download = file;
   get('downloads').append(a);
 }
-function coverageSources(row) {
-  const node = make('div', row.estado || '');
-  for (const [index, url] of (row.fuente_url || '').split(' | ').filter(Boolean).entries()) {
-    node.append(' · ', link(url, 'Fuente ' + (index + 1)));
-  }
-  return node;
-}
 async function load() {
   const files = ['proyectos.csv','socios.csv','pares_ccaa.csv','cobertura.csv?v=20261209-12','resultados_step_2025.csv','escenario_2027.csv','resultados_historicos_adicionales.csv?v=20261209-12'];
   const fetched = await Promise.allSettled(files.map(read));
-  const [projects, members, pairs, coverage, results, scenario, additionalResults] = fetched.map((r) => r.status === 'fulfilled' ? r.value : null);
+  const [projects, members, pairs, , results, scenario, additionalResults] = fetched.map((r) => r.status === 'fulfilled' ? r.value : null);
   const awards = (projects?.rows || []).map((r) => ({...r,id_proyecto:r.id_proyecto || r.expediente}));
   state.results = results?.rows || [];
   state.pairs = pairs?.rows || [];
@@ -861,12 +846,7 @@ async function load() {
     if (row.expediente) seen.add(row.expediente);
   }
   const historicalYears = new Set(editionParticipation.map(edition => edition.year));
-  const editions = (coverage?.rows || []).filter((r) => historicalYears.has(r.anio_convocatoria));
-  get('coverage').replaceChildren(...editions.map((r) => cellRow([
-    r.anio_convocatoria,r.programa,r.ccaa_convocatoria || 'Plurirregional',r.proyectos_concedidos,r.proyectos_con_ccaa_cdti,
-    coverageSources(r),
-  ])));
-  options('program',[...state.rows,...editions].map((r) => r.programa));
+  options('program',state.rows.map((r) => r.programa));
   options('year',[...state.rows.map(row => row.anio_convocatoria), ...historicalYears],true);
   for(const option of get('year').options) {
     const label = option.value || 'Todos desde 2011';
@@ -950,10 +930,6 @@ function appendProjectResearch(detail, title, expediente) {
       project.annual.map(([name, ...amounts]) => [name, ...amounts.map(amount => show(amount, eur))]),
     ));
   }
-  const references = make('div');
-  references.className = 'step-rule-sources';
-  references.append(...project.sources.map(([label, url]) => link(url, label)));
-  section.append(make('h4', 'Documentación del proyecto'), references);
   detail.append(section);
 }
 
@@ -977,8 +953,6 @@ function openCdtiCase(row) {
     ['CCAA', row.ccaa.replaceAll(' | ', ' · ')], ['Área sectorial', unique('sector')], ['Origen de los fondos', unique('origen')],
   ];
   renderMetrics(metrics, fields.filter(([, value]) => value), true);
-  const source = make('p');
-  source.append(link(row.fuente, 'Datos abiertos del CDTI · ' + row.fecha.slice(-4)));
   get('case-title').textContent = row.proyecto;
   detail.replaceChildren();
   appendTopics(detail, row.topics);
@@ -997,7 +971,6 @@ function openCdtiCase(row) {
     ));
     detail.append(sector);
   }
-  detail.append(source);
   appendProjectResearch(detail, row.proyecto);
   get('case-dialog').showModal();
 }

@@ -7,9 +7,9 @@
   <link rel="icon" href="../../assets/favicon-conasoc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/cbi-page-guard.css">
   <link rel="stylesheet" href="../assets/paid-aragon-dashboard.css?v=20261123-3">
-  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261209-11">
+  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261209-13">
   <script defer src="../assets/cbi-data-workspace.js?v=20261110"></script>
-  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261209-12"></script>
+  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261209-13"></script>
   <script type="module" src="../assets/cbi-page-guard.js?v=20261110"></script>
 </head>
 <body data-cbi-protected data-cbi-access-code="INNTERCONECTA-STEP">
@@ -207,11 +207,10 @@
         <div class="step-bar-labels" id="participation-legend">
           <span><i class="step-key submitted" aria-hidden="true"></i> Solicitudes</span>
           <span><i class="step-key granted" aria-hidden="true"></i> Aprobados</span>
-          <span><i class="step-key submitted estimated" aria-hidden="true"></i> Solicitudes estimadas</span>
         </div>
         <div id="participation-chart" class="step-volume-chart"></div>
         <div class="table-scroll"><table class="step-table" aria-labelledby="participation-title">
-          <thead><tr><th scope="col">Edición</th><th scope="col">Solicitudes</th><th scope="col">Aprobados</th><th scope="col">Tasa de aprobación</th><th scope="col">Expedientes identificados</th><th scope="col">Fuentes y alcance</th></tr></thead>
+          <thead><tr><th scope="col">Edición</th><th scope="col">Solicitudes</th><th scope="col">Aprobados</th><th scope="col">Tasa de aprobación</th><th scope="col">Expedientes identificados</th><th scope="col">Observaciones</th></tr></thead>
           <tbody id="by-participation"></tbody>
         </table></div>
         <details id="participation-regional" hidden>
@@ -245,17 +244,13 @@
         <div class="pagination" id="pagination" hidden><button type="button" id="prev">Anterior</button><span id="page"></span><button type="button" id="next">Siguiente</button></div>
       </section>
       <details class="card coverage">
-        <summary>Cobertura, fuentes y calidad de los datos</summary>
-        <p class="muted">En 2011 y 2013 consta la comunidad de la convocatoria. Las CCAA de los consorcios proceden de Datos Abiertos CDTI. El fichero de resoluciones complementa las bases de proyectos y de STEP 2025 con seis concesiones de 2015, las denegaciones y desistimientos de 2016, los desestimados de 2018 y las resoluciones de exclusión y desistimiento de STEP 2025.</p>
-        <div class="table-scroll"><table class="step-table" aria-label="Cobertura por edición"><thead><tr><th scope="col">Año</th><th scope="col">Programa</th><th scope="col">Ámbito</th><th scope="col">Concedidos</th><th scope="col">Con CCAA CDTI</th><th scope="col">Cobertura y fuentes</th></tr></thead><tbody id="coverage"></tbody></table></div>
+        <summary>Descargar datos</summary>
         <div class="download-links" id="downloads"></div>
-        <a href="https://www.cdti.es/datos-abiertos-creditos-subvenciones-y-lineas">Datos abiertos del CDTI</a>
       </details>
       </div>
       <section id="cdti-aprobados" class="step-cdti-panel" role="tabpanel" aria-labelledby="tab-cdti" hidden>
         <div class="history-intro">
           <div><p class="eyebrow">DATOS ABIERTOS DEL CDTI</p><h2>Drones, aviación autónoma y mantenimiento ferroviario</h2></div>
-          <a class="source-button" href="https://www.cdti.es/datos-abiertos-creditos-subvenciones-y-lineas">Consultar fuente oficial</a>
         </div>
         <div class="card filters step-cdti-filters">
           <label>Etiqueta<select id="cdti-topic"><option value="">Todas</option><option value="rail">Mantenimiento ferroviario</option><option value="uav">Drones UAV</option><option value="both">Ambas etiquetas</option></select></label>
