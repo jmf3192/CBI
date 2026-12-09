@@ -824,7 +824,7 @@ function addDownload(file,label,data) {
   get('downloads').append(a);
 }
 async function load() {
-  const files = ['proyectos.csv','socios.csv','pares_ccaa.csv','cobertura.csv?v=20261210-1','resultados_step_2025.csv','escenario_2027.csv','resultados_historicos_adicionales.csv?v=20261210-1'];
+  const files = ['proyectos.csv','socios.csv','pares_ccaa.csv','cobertura.csv?v=20261210-2','resultados_step_2025.csv?v=20261210-2','escenario_2027.csv','resultados_historicos_adicionales.csv?v=20261210-1'];
   const fetched = await Promise.allSettled(files.map(read));
   const [projects, members, pairs, , results, scenario, additionalResults] = fetched.map((r) => r.status === 'fulfilled' ? r.value : null);
   const awards = (projects?.rows || []).map((r) => ({...r,id_proyecto:r.id_proyecto || r.expediente}));
