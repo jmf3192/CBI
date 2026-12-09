@@ -9,6 +9,11 @@ const oldScores = [
   ['Impacto socioeconómico', 20],
   ['Internacionalización', 10],
 ];
+const impactSource = ['CDTI · evaluación de impacto de 2011 y 2013', 'https://www.cdti.es/sites/default/files/2023-05/33769_83832019115053.cleaned_compressed.pdf#page=10'];
+const historicalImpact = ['Evaluación posterior', 'El CDTI estudió 179 proyectos de las primeras convocatorias de 2011 y 2013 en conjunto. El informe recoge 922 puestos de I+D creados y 224 nuevos contratos comerciales para el conjunto estudiado.'];
+export const stepGuidance = ['Comisión Europea · orientación sobre STEP, apartado 3', 'https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX%3A52024XC03209'];
+export const stepCritical = 'La tecnología debe aportar un elemento innovador, emergente o de vanguardia con potencial económico significativo para la UE, o contribuir a reducir o prevenir sus dependencias estratégicas.';
+
 const oldBase = ['Orden CIN/1729/2011 · art. 14', 'https://www.boe.es/eli/es/o/2011/06/09/cin1729'];
 const oldThemes = 'Admitía cualquier temática de alto nivel tecnológico, valor añadido y creación de empleo cualificado. Las convocatorias destacaban estas áreas por comunidad.';
 const andalusia = ['Energía y cambio climático', 'Biotecnología y salud', 'Sector aeroespacial', 'Sociedad de la información', 'Metalmecánica', 'Agroindustria'];
@@ -39,6 +44,7 @@ const stepEdition = {
   scores: criteria,
   evaluation: 'Mínimo global de 50/100. La evaluación se detiene si la propuesta no alcanza los umbrales del primer o del segundo criterio.',
   thematicNote: 'El proyecto debe encajar en al menos uno de los tres ámbitos STEP. Estos ejemplos resumen el anexo tecnológico.',
+  facts: [['Condición STEP', stepCritical]],
   themes: [
     ['Digital y tecnología profunda', ['Semiconductores', 'Inteligencia artificial', 'Computación cuántica', 'Conectividad y navegación', 'Detección avanzada']],
     ['Tecnologías limpias y eficientes en recursos', ['Energías renovables', 'Hidrógeno', 'Almacenamiento de energía', 'Materiales avanzados y reciclaje', 'Eficiencia energética']],
@@ -49,20 +55,24 @@ const stepEdition = {
 export const editionRules = {
   '2011': {
     ...oldEdition,
+    facts: [historicalImpact],
     title: 'FEDER INNTERCONECTA 2011',
     themes: [['Andalucía', andalusia], ['Galicia', galicia]],
     sources: [
       oldBase,
+      impactSource,
       ['Convocatoria de Andalucía · art. 1', 'https://www.cdti.es/sites/default/files/2023-05/convocatoria_innterconecta_andalucia.pdf'],
       ['Convocatoria de Galicia · art. 1', 'https://www.cdti.es/sites/default/files/2023-05/convocatoria_innterconecta_galicia.pdf'],
     ],
   },
   '2013': {
     ...oldEdition,
+    facts: [historicalImpact],
     title: 'FEDER INNTERCONECTA 2013',
     themes: [['Andalucía', andalusia], ['Extremadura', extremadura], ['Galicia', galicia]],
     sources: [
       oldBase,
+      impactSource,
       ['Convocatoria de Andalucía', 'https://www.boe.es/diario_boe/txt.php?id=BOE-A-2013-2010'],
       ['Convocatoria de Extremadura', 'https://www.boe.es/diario_boe/txt.php?id=BOE-A-2013-2011'],
       ['Convocatoria de Galicia', 'https://www.boe.es/diario_boe/txt.php?id=BOE-A-2013-2012'],
@@ -71,12 +81,14 @@ export const editionRules = {
   '2015': {
     ...federEdition,
     title: 'FEDER INNTERCONECTA 2015',
-    sources: [['Convocatoria · arts. 2 y 11', 'https://www.boe.es/diario_boe/txt.php?id=BOE-A-2015-4493']],
+    facts: [['Cobertura en CBI', '125 expedientes con concesión recogidos en el histórico de esta edición, por 113,61 M€ de subvención registrada.']],
+    sources: [['Concesiones publicadas', 'https://www.boe.es/diario_boe/txt.php?id=BOE-A-2016-1230'], ['Convocatoria · arts. 2 y 11', 'https://www.boe.es/diario_boe/txt.php?id=BOE-A-2015-4493']],
   },
   '2016': {
     ...federEdition,
     title: 'FEDER INNTERCONECTA 2016',
-    sources: [
+    facts: [['Cobertura en CBI', '64 expedientes con concesión recogidos en el histórico de esta edición, por 49,91 M€ de subvención registrada.']],
+    sources: [['Concesiones publicadas', 'https://www.cdti.es/sites/default/files/2023-05/2016_Resoluci%C3%B3n%20definitiva%20ITC%202016.pdf'], 
       ['CDTI · retos sociales', 'https://www.cdti.es/ayudas/feder-innterconecta-2016'],
       ['BOE · extracto de la convocatoria', 'https://www.boe.es/diario_boe/txt.php?id=BOE-B-2016-17479'],
       ['AZTI · detalle de ponderaciones', 'https://www.azti.es/wp-content/uploads/2016/05/Resumen-FEDER-Innterconecta-2016.pdf'],
@@ -85,22 +97,42 @@ export const editionRules = {
   '2018': {
     ...federEdition,
     title: 'FEDER INTERCONECTA 2018',
-    sources: [['Convocatoria · arts. 2 y 11', 'https://www.cdti.es/sites/default/files/2023-05/2018_convocatoria_feder_interconecta_2018_0.pdf']],
+    facts: [['Cobertura en CBI', '67 expedientes con concesión recogidos en el histórico de esta edición, por 48,59 M€ de subvención registrada.']],
+    sources: [['Concesiones publicadas', 'https://www.cdti.es/sites/default/files/2023-05/2018_resolucion_definitiva_aprobadas.pdf'], ['Resolución complementaria de 2018', 'https://www.cdti.es/sites/default/files/2023-05/2018_resolucion_definitiva_2019_02_11.pdf'], ['Convocatoria · arts. 2 y 11', 'https://www.cdti.es/sites/default/files/2023-05/2018_convocatoria_feder_interconecta_2018_0.pdf']],
   },
   '2025': {
     ...stepEdition,
     title: 'INNTERCONECTA STEP 2025',
+    facts: [
+      ...stepEdition.facts,
+      ['Dotación y resolución', 'Dotación inicial de 90 M€, ampliada a 150 M€. El CDTI publicó 146,9 M€ en subvenciones para 100 proyectos, con 231,5 M€ de presupuesto.'],
+      ['Participación', '388 entidades, entre ellas 251 pymes (64,7 %). La subcontratación a organismos de investigación representó el 14,8 % del presupuesto.'],
+      ['Distribución territorial y temática', 'La subvención se concentró en Andalucía (34 %), Galicia (22 %) y Comunidad Valenciana (20 %). El CDTI informó que el 65,3 % de la ayuda correspondió a tecnologías digitales.'],
+    ],
     sources: [
       ['Orden CNU/161/2025 · art. 20.1.b', 'https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-3176'],
+      stepGuidance,
+      ['BOE · ampliación de la dotación', 'https://www.boe.es/buscar/doc.php?id=BOE-B-2026-7607'],
+      ['CDTI · resultados de la resolución de 2025', 'https://www.cdti.es/noticias/cdti-innovacion-feder-resolucion-innterconecta-step-2025-147-millones'],
       ['Convocatoria · art. 13 y anexo I', 'https://www.cdti.es/sites/default/files/2025-04/convocatoria_cdti-step_2025_v10_firmada_web.pdf'],
     ],
   },
   '2026': {
     ...stepEdition,
     title: 'INNTERCONECTA STEP 2026',
+    facts: [
+      ...stepEdition.facts,
+      ['Dotación y plazo', '150 M€. Presentación del 17 de noviembre al 23 de diciembre de 2026 a las 12:00, hora peninsular.'],
+      ['Alternativa si falta presupuesto · art. 24', 'El CDTI puede ofrecer una ayuda parcialmente reembolsable a proyectos evaluados favorablemente con al menos 50 puntos que queden fuera por falta de presupuesto. Se mantienen los miembros, el representante y las fechas. El presupuesto financiable puede ajustarse, el CDTI hace una evaluación financiera y puede exigir garantías. El equivalente de subvención bruta no puede superar el de la ayuda solicitada.'],
+      ['Validación ambiental · art. 15', 'El representante presenta una autoevaluación DNSH del proyecto y un único dictamen positivo de una entidad acreditada por ENAC. Si el dictamen no se obtiene a tiempo, debe aportarse el justificante de haberlo solicitado conforme al artículo 15.'],
+    ],
     thematicNote: stepEdition.thematicNote + ' La convocatoria reserva al menos 10 M€ para proyectos STEP sobre patologías con mayor impacto en las mujeres, conforme al anexo II.',
     sources: [
       ['Orden CNU/331/2026 · art. 20.1.b', 'https://www.boe.es/eli/es/o/2026/04/08/cnu331'],
+      stepGuidance,
+      ['BOE · extracto de la convocatoria 2026', 'https://www.boe.es/diario_boe/txt.php?id=BOE-B-2026-37016'],
+      ['Convocatoria · validación DNSH, p. 23', 'https://www.cdti.es/sites/default/files/2026-11/1.convocatoria_cdti-step_2026_v08_vade_fdotr.pdf#page=23'],
+      ['Convocatoria · art. 24', 'https://www.cdti.es/sites/default/files/2026-11/1.convocatoria_cdti-step_2026_v08_vade_fdotr.pdf#page=36'],
       ['Convocatoria · art. 13 y anexos I y II', 'https://www.cdti.es/sites/default/files/2026-11/1.convocatoria_cdti-step_2026_v08_vade_fdotr.pdf'],
     ],
   },
@@ -142,5 +174,17 @@ export function renderRules(target, rules) {
     anchor.href = url;
     sources.append(anchor);
   }
-  target.replaceChildren(grid, node('h3', 'Fuentes'), sources);
+  const facts = node('dl', '', 'step-metrics');
+  for (const [label, value] of rules.facts || []) {
+    const item = node('div');
+    item.append(node('dt', label), node('dd', value));
+    facts.append(item);
+  }
+  target.replaceChildren(grid);
+  if (facts.children.length) {
+    const context = node('section', '', 'step-case-section');
+    context.append(node('h3', 'Datos de la convocatoria'), facts);
+    target.append(context);
+  }
+  target.append(node('h3', 'Fuentes'), sources);
 }

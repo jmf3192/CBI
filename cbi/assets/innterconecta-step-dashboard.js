@@ -2,7 +2,8 @@ import { boe, sources, eligibilityHelp, scoringParts, mobilityCases } from './in
 import { assess, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261209-1';
 
 import { histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261209-1';
-import { editionRules, renderRules } from './innterconecta-step-rules.js?v=20261209-1';
+import { editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261209-5';
+import { projectDetails } from './innterconecta-step-project-details.js?v=20261209-5';
 
 const get = (id) => document.getElementById(id);
 const make = (tag, text) => {
@@ -52,7 +53,7 @@ function renderMetrics(node, values, definition = false) {
 }
 function bindTabs() {
   for (const list of document.querySelectorAll('[role=tablist]')) {
-    const tabs = [...list.querySelectorAll('[role=tab]')];
+    const tabs = [...list.querySelectorAll(':scope > [role=tab]')];
     const activate = (tab, focus = false) => {
       for (const item of tabs) {
         item.setAttribute('aria-selected', item === tab);
@@ -61,8 +62,13 @@ function bindTabs() {
       }
       if (tab.parentElement.classList.contains('tabs')) {
         document.body.dataset.view = tab.id === 'tab-solicitud' ? 'simulation' : 'history';
-        get('page-title').textContent = ({ 'tab-historico': 'INNTERCONECTA · Data room', 'tab-cdti': 'Proyectos aprobados por el CDTI' })[tab.id] || 'Simulador de solicitud INNTERCONECTA STEP';
-        if (tab.id === 'tab-cdti') loadCdti();
+        get('page-title').textContent = tab.id === 'tab-historico' ? 'INNTERCONECTA · Data room' : 'Simulador de solicitud INNTERCONECTA STEP';
+      }
+      if (list.classList.contains('step-history-tabs')) {
+        const catalogue = tab.id === 'tab-cdti';
+        get('historical-controls').hidden = catalogue;
+        get('historical-coverage').hidden = catalogue;
+        if (catalogue) loadCdti();
       }
       if (focus) tab.focus();
     };
@@ -199,6 +205,7 @@ function helpButton(title, paragraphs, references) {
 
 function requirementHelp(key, title) {
   const [paragraphs, pages] = eligibilityHelp[key];
+  if (key === 'scope') return helpButton(title, [...paragraphs, stepCritical], [...sources(pages), stepGuidance]);
   return helpButton(title, paragraphs, sources(pages));
 }
 
@@ -282,7 +289,7 @@ function setupSelfEvaluation() {
       const scale = make('div');
       scale.className = 'step-score-scale';
       scale.append(slider, readout, zero);
-      row.append(infoLine(caption, helpButton(title, [explanation], reference)), scale);
+      row.append(infoLine(caption, helpButton(title, criterionIndex === 0 ? [explanation, stepCritical] : [explanation], criterionIndex === 0 ? [...reference, stepGuidance] : reference)), scale);
       group.append(row);
       return { slider, readout, zero };
     });
@@ -622,6 +629,7 @@ function openCase(r) {
     table.createTBody().append(...members.map((m) => cellRow([m.entidad,m.rol,m.ccaa_cdti || '—',show(num(m.presupuesto_elegible_eur),eur),show(num(m.subvencion_eur),eur)])));
     wrap.append(table); detail.append(wrap);
   }
+  appendProjectResearch(detail, r.titulo, r.expediente);
   get('case-dialog').showModal();
 }
 async function read(file) {
@@ -711,7 +719,100 @@ let cdtiRows;
 let loadingCdti = false;
 let cdtiPage = 0;
 const cdtiPageSize = 25;
+const cdtiPartners = new Map();
+const cdtiKey = (row) => JSON.stringify([row.proyecto, row.fecha, row.instrumento]);
 const cdtiFilters = ['cdti-topic','cdti-year','cdti-instrument','cdti-search'];
+
+function findProjectResearch(title, expediente) {
+  const clean = normal(title).replace(/[^a-z0-9]+/g, ' ').trim();
+  return projectDetails.find((project) => (expediente && project.id === expediente) || project.key === clean);
+}
+
+function caseTable(headers, rows) {
+  const wrap = make('div');
+  wrap.className = 'table-scroll';
+  const table = make('table');
+  table.className = 'step-table';
+  const head = table.createTHead().insertRow();
+  for (const title of headers) {
+    const th = make('th', title);
+    th.scope = 'col';
+    head.append(th);
+  }
+  table.createTBody().append(...rows.map(cellRow));
+  wrap.append(table);
+  return wrap;
+}
+
+function appendProjectResearch(detail, title, expediente) {
+  const project = findProjectResearch(title, expediente);
+  if (!project) return;
+  const section = make('section');
+  section.className = 'step-case-section';
+  section.append(make('h3', project.title), make('p', project.note));
+  const facts = [...(project.facts || [])];
+  if (project.id && project.id !== expediente) facts.unshift(['Expediente', project.id]);
+  if (facts.length) {
+    const metrics = make('dl');
+    metrics.className = 'step-metrics';
+    renderMetrics(metrics, facts, true);
+    section.append(metrics);
+  }
+  if (project.annual) {
+    section.append(make('h4', 'Presupuesto y subvención por periodo'), caseTable(
+      ['Entidad', 'Presupuesto · 2025–2026', 'Subvención · 2025–2026', 'Presupuesto · 2027', 'Subvención · 2027'],
+      project.annual.map(([name, ...amounts]) => [name, ...amounts.map(amount => show(amount, eur))]),
+    ));
+  }
+  const references = make('div');
+  references.className = 'step-rule-sources';
+  references.append(...project.sources.map(([label, url]) => link(url, label)));
+  section.append(make('h4', 'Documentación del proyecto'), references);
+  detail.append(section);
+}
+
+function cdtiCaseButton(row) {
+  const button = make('button', 'Ver ficha');
+  button.type = 'button';
+  button.className = 'source-button';
+  button.addEventListener('click', () => openCdtiCase(row));
+  return button;
+}
+
+function openCdtiCase(row) {
+  const detail = get('case-detail');
+  const partners = cdtiPartners.get(cdtiKey(row)) || [];
+  const metrics = make('dl');
+  metrics.className = 'step-metrics';
+  const unique = (field) => [...new Set(partners.map(partner => partner[field]).filter(Boolean))].join(' · ');
+  const fields = [
+    ['Tema', row.tema], ['Aprobación', row.fecha], ['Instrumento', row.instrumento], ['Tipo de ayuda', row.tipo],
+    ['Presupuesto registrado', show(num(row.presupuesto), eur)], ['Aportación CDTI', show(num(row.aportacion), eur)],
+    ['CCAA', row.ccaa.replaceAll(' | ', ' · ')], ['Área sectorial', unique('sector')], ['Origen de los fondos', unique('origen')],
+  ];
+  renderMetrics(metrics, fields.filter(([, value]) => value), true);
+  const source = make('p');
+  source.append(link(row.fuente, 'Datos abiertos del CDTI · ' + row.fecha.slice(-4)));
+  get('case-title').textContent = row.proyecto;
+  detail.replaceChildren(metrics);
+  if (partners.length) {
+    const sector = make('section');
+    sector.className = 'step-case-section';
+    sector.append(make('h3', 'Beneficiarios registrados'), caseTable(
+      ['Entidad', 'Localidad y CCAA registradas', 'Pyme', 'Presupuesto', 'Aportación CDTI'],
+      partners.map(partner => [
+        partner.entidad,
+        [partner.localidad, partner.provincia === partner.localidad ? '' : partner.provincia, partner.ccaa].filter(Boolean).join(' · '),
+        { S: 'Sí', N: 'No' }[partner.pyme] || '—',
+        show(num(partner.presupuesto), eur), show(num(partner.aportacion), eur),
+      ]),
+    ));
+    detail.append(sector);
+  }
+  detail.append(source);
+  appendProjectResearch(detail, row.proyecto);
+  get('case-dialog').showModal();
+}
 
 function catalogueCell(main, detail) {
   const box = make('div');
@@ -733,7 +834,7 @@ function renderCdti() {
   get('cdti-status').textContent = fmt.format(selection.length) + ' de ' + fmt.format(cdtiRows.length) + ' proyectos · 2014–2026';
   get('cdti-rows').replaceChildren(...selection.slice(cdtiPage * cdtiPageSize, (cdtiPage + 1) * cdtiPageSize).map(row => cellRow([
     catalogueCell(row.proyecto, row.tema), row.fecha, catalogueCell(row.beneficiarios.replaceAll(' | ', ' · '), row.ccaa.replaceAll(' | ', ' · ')),
-    catalogueCell(row.instrumento, row.tipo), show(num(row.presupuesto), eur), show(num(row.aportacion), eur), link(row.fuente, 'CDTI ' + row.fecha.slice(-4)),
+    catalogueCell(row.instrumento, row.tipo), show(num(row.presupuesto), eur), show(num(row.aportacion), eur), cdtiCaseButton(row),
   ])));
   if (!selection.length) {
     const empty = cellRow(['Sin proyectos con esos filtros.']);
@@ -751,12 +852,23 @@ async function loadCdti() {
   loadingCdti = true;
   get('cdti-status').textContent = 'Cargando proyectos aprobados…';
   try {
-    const { rows } = await read('cdti-movilidad.csv?v=20261209-3');
-    if (!rows.length) throw Error('Catálogo vacío');
+    const [{ rows }, { rows: partners }] = await Promise.all([
+      read('cdti-movilidad.csv?v=20261209-3'),
+      read('cdti-movilidad-entidades.csv?v=20261209-5'),
+    ]);
+    if (!rows.length || !partners.length) throw Error('Catálogo vacío');
+    cdtiPartners.clear();
+    for (const partner of partners) {
+      const key = cdtiKey(partner);
+      if (!cdtiPartners.has(key)) cdtiPartners.set(key, []);
+      cdtiPartners.get(key).push(partner);
+    }
     cdtiRows = rows.map(row => ({
       ...row,
       sortDate: row.fecha.split('/').reverse().join(''),
-      searchable: normal([row.proyecto,row.beneficiarios,row.ccaa].join(' ')),
+      searchable: normal([row.proyecto, row.beneficiarios, row.ccaa, findProjectResearch(row.proyecto)?.title,
+        ...((cdtiPartners.get(cdtiKey(row)) || []).map(partner => partner.localidad)),
+      ].join(' ')),
     })).sort((a,b) => b.sortDate.localeCompare(a.sortDate) || a.proyecto.localeCompare(b.proyecto,'es'));
     options('cdti-year', cdtiRows.map(row => row.fecha.slice(-4)), true);
     options('cdti-instrument', cdtiRows.map(row => row.instrumento));
@@ -779,5 +891,9 @@ if (document.body.dataset.cbiAccess === 'granted') {
   setupApplication();
   load();
 } else {
-  document.addEventListener('cbi:access-granted', () => {setupApplication();load();},{once:true});
+  document.addEventListener('cbi:access-granted', () => {
+    setupApplication();
+    load();
+    if (get('tab-cdti').getAttribute('aria-selected') === 'true') loadCdti();
+  }, { once: true });
 }

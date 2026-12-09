@@ -7,9 +7,9 @@
   <link rel="icon" href="../../assets/favicon-conasoc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/cbi-page-guard.css">
   <link rel="stylesheet" href="../assets/paid-aragon-dashboard.css?v=20261123-3">
-  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261209-3">
+  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261209-5">
   <script defer src="../assets/cbi-data-workspace.js?v=20261110"></script>
-  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261209-3"></script>
+  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261209-5"></script>
   <script type="module" src="../assets/cbi-page-guard.js?v=20261110"></script>
 </head>
 <body data-cbi-protected data-cbi-access-code="INNTERCONECTA-STEP">
@@ -38,7 +38,6 @@
     <div class="tabs" role="tablist" aria-label="Área de trabajo">
       <button type="button" id="tab-solicitud" role="tab" aria-selected="true" aria-controls="solicitud">Configurar solicitud 2027</button>
       <button type="button" id="tab-historico" role="tab" aria-selected="false" aria-controls="historicos" tabindex="-1">Históricos</button>
-      <button type="button" id="tab-cdti" role="tab" aria-selected="false" aria-controls="cdti-aprobados" tabindex="-1">Aprobados CDTI</button>
     </div>
     <section id="solicitud" class="step-panel" role="tabpanel" aria-labelledby="tab-solicitud">
       <div class="request-layout">
@@ -177,6 +176,12 @@
       </div>
     </section>
     <section id="historicos" class="step-panel" role="tabpanel" aria-labelledby="tab-historico" hidden>
+      <div class="input-tabs step-history-tabs" role="tablist" aria-label="Vistas del histórico">
+        <button type="button" id="tab-expedientes" role="tab" aria-selected="true" aria-controls="historical-projects">Expedientes</button>
+        <button type="button" id="tab-territorio" role="tab" aria-selected="false" aria-controls="historical-territory" tabindex="-1">Consorcios</button>
+        <button type="button" id="tab-cdti" role="tab" aria-selected="false" aria-controls="cdti-aprobados" tabindex="-1">Aprobados CDTI</button>
+      </div>
+      <div id="historical-controls">
       <div class="history-intro">
         <div><p class="eyebrow">DATOS PUBLICADOS</p><h2>Histórico desde 2011</h2></div>
         <button type="button" class="source-button" id="open-edition-rules" hidden>Ver criterios y temáticas</button>
@@ -196,9 +201,6 @@
       </div>
       <p class="muted" id="history-status" role="status">Cargando el histórico…</p>
       <div class="kpis" id="history-kpis"></div>
-      <div class="input-tabs step-history-tabs" role="tablist" aria-label="Vistas del histórico">
-        <button type="button" id="tab-expedientes" role="tab" aria-selected="true" aria-controls="historical-projects">Expedientes</button>
-        <button type="button" id="tab-territorio" role="tab" aria-selected="false" aria-controls="historical-territory" tabindex="-1">Consorcios</button>
       </div>
       <div id="historical-projects" role="tabpanel" aria-labelledby="tab-expedientes">
       <div class="charts-grid">
@@ -224,43 +226,44 @@
         <article class="card"><div class="panel-heading"><h2>Participación por comunidad</h2><span>Proyectos</span></div><div id="by-region" class="bar-chart"></div><p class="small muted">Un proyecto puede aparecer en varias CCAA.</p></article>
         <article class="card"><div class="panel-heading"><h2>Colaboración entre CCAA</h2><span>Pares más frecuentes</span></div><div id="by-pair" class="bar-chart"></div></article>
       </section>
-      <details class="card coverage">
+      <details class="card coverage" id="historical-coverage">
         <summary>Cobertura, fuentes y calidad de los datos</summary>
         <p class="muted">En 2011 y 2013 se conoce la comunidad de la convocatoria. Las CCAA de los consorcios proceden del cruce con el CDTI. Las fuentes más antiguas publican concesiones y STEP 2025 también incorpora desestimaciones y desistimientos de la resolución definitiva.</p>
         <div class="table-scroll"><table class="step-table" aria-label="Cobertura por edición"><thead><tr><th scope="col">Año</th><th scope="col">Programa</th><th scope="col">Ámbito</th><th scope="col">Concedidos</th><th scope="col">Con CCAA CDTI</th><th scope="col">Cobertura y fuentes</th></tr></thead><tbody id="coverage"></tbody></table></div>
         <div class="download-links" id="downloads"></div>
         <a href="https://www.cdti.es/datos-abiertos-creditos-subvenciones-y-lineas">Datos abiertos del CDTI</a>
       </details>
-    </section>
-    <section id="cdti-aprobados" class="step-panel" role="tabpanel" aria-labelledby="tab-cdti" hidden>
-      <div class="history-intro">
-        <div><p class="eyebrow">DATOS ABIERTOS DEL CDTI</p><h2>Drones, aviación autónoma y mantenimiento ferroviario</h2></div>
-        <a class="source-button" href="https://www.cdti.es/datos-abiertos-creditos-subvenciones-y-lineas">Consultar fuente oficial</a>
-      </div>
-      <div class="card filters step-cdti-filters">
-        <label>Tema<select id="cdti-topic"><option value="">Todos</option><option>Drones y aviación autónoma</option><option>Mantenimiento ferroviario</option></select></label>
-        <label>Año de aprobación<select id="cdti-year"><option value="">Todos</option></select></label>
-        <label>Instrumento<select id="cdti-instrument"><option value="">Todos</option></select></label>
-        <label>Buscar<input type="search" id="cdti-search" placeholder="Proyecto, empresa o comunidad"></label>
-      </div>
-      <p class="muted small" id="cdti-status" role="status">Cargando proyectos aprobados…</p>
-      <div class="card">
-        <div class="table-scroll">
-          <table class="step-table history-table cdti-project-table" aria-label="Proyectos aprobados por el CDTI">
-            <thead><tr><th scope="col">Proyecto y tema</th><th scope="col">Aprobación</th><th scope="col">Beneficiarios y CCAA</th><th scope="col">Instrumento</th><th scope="col">Presupuesto</th><th scope="col">Aportación CDTI</th><th scope="col">Fuente</th></tr></thead>
-            <tbody id="cdti-rows"></tbody>
-          </table>
+      <section id="cdti-aprobados" class="step-cdti-panel" role="tabpanel" aria-labelledby="tab-cdti" hidden>
+        <div class="history-intro">
+          <div><p class="eyebrow">DATOS ABIERTOS DEL CDTI</p><h2>Drones, aviación autónoma y mantenimiento ferroviario</h2></div>
+          <a class="source-button" href="https://www.cdti.es/datos-abiertos-creditos-subvenciones-y-lineas">Consultar fuente oficial</a>
         </div>
-        <div class="pagination" id="cdti-pagination" hidden>
-          <button type="button" id="cdti-prev">Anterior</button><span id="cdti-page"></span><button type="button" id="cdti-next">Siguiente</button>
+        <div class="card filters step-cdti-filters">
+          <label>Tema<select id="cdti-topic"><option value="">Todos</option><option>Drones y aviación autónoma</option><option>Mantenimiento ferroviario</option></select></label>
+          <label>Año de aprobación<select id="cdti-year"><option value="">Todos</option></select></label>
+          <label>Instrumento<select id="cdti-instrument"><option value="">Todos</option></select></label>
+          <label>Buscar<input type="search" id="cdti-search" placeholder="Proyecto, empresa o localidad"></label>
         </div>
-      </div>
-      <details class="card coverage">
-        <summary>Cobertura y método de selección</summary>
-        <p>Datos abiertos de ayudas del CDTI, 2014–2026. Datos consultados el 9 de diciembre de 2026. La selección temática se centra en aplicaciones civiles y se basa en los títulos publicados y puede omitir proyectos cuyo objeto no figura de forma explícita en el título. Incluye subvenciones y ayudas parcialmente reembolsables, de INNTERCONECTA y de otros instrumentos.</p>
-        <p>Los registros con el mismo título normalizado, fecha e instrumento se agrupan, incluidas las partes numeradas de un mismo consorcio. Las cifras suman los importes de los registros agrupados. La aportación publicada puede incluir financiación reembolsable.</p>
-        <a href="../data/innterconecta-step/cdti-movilidad.csv" download>Descargar selección en CSV</a>
-      </details>
+        <p class="muted small" id="cdti-status" role="status">Cargando proyectos aprobados…</p>
+        <div class="card">
+          <div class="table-scroll">
+            <table class="step-table history-table cdti-project-table" aria-label="Proyectos aprobados por el CDTI">
+              <thead><tr><th scope="col">Proyecto y tema</th><th scope="col">Aprobación</th><th scope="col">Beneficiarios y CCAA</th><th scope="col">Instrumento</th><th scope="col">Presupuesto</th><th scope="col">Aportación CDTI</th><th scope="col">Ficha</th></tr></thead>
+              <tbody id="cdti-rows"></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="cdti-pagination" hidden>
+            <button type="button" id="cdti-prev">Anterior</button><span id="cdti-page"></span><button type="button" id="cdti-next">Siguiente</button>
+          </div>
+        </div>
+        <details class="card coverage">
+          <summary>Cobertura y método de selección</summary>
+          <p>Datos abiertos de ayudas del CDTI, 2014–2026. Datos consultados el 9 de diciembre de 2026. La selección temática se centra en aplicaciones civiles y se basa en los títulos publicados y puede omitir proyectos cuyo objeto no figura de forma explícita en el título. Incluye subvenciones y ayudas parcialmente reembolsables, de INNTERCONECTA y de otros instrumentos.</p>
+          <p>Los registros con el mismo título normalizado, fecha e instrumento se agrupan, incluidas las partes numeradas de un mismo consorcio. Las cifras suman los importes de los registros agrupados. La aportación publicada puede incluir financiación reembolsable.</p>
+          <a href="../data/innterconecta-step/cdti-movilidad.csv" download>Descargar selección en CSV</a>
+          <a href="../data/innterconecta-step/cdti-movilidad-entidades.csv" download>Descargar desglose por beneficiario</a>
+        </details>
+      </section>
     </section>
   </main>
   <dialog id="help-dialog" aria-labelledby="help-title">
