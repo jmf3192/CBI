@@ -7,9 +7,9 @@
   <link rel="icon" href="../../assets/favicon-conasoc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/cbi-page-guard.css">
   <link rel="stylesheet" href="../assets/paid-aragon-dashboard.css?v=20261123-3">
-  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261210-23">
+  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261210-24">
   <script defer src="../assets/cbi-data-workspace.js?v=20261110"></script>
-  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261210-23"></script>
+  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261210-24"></script>
   <script type="module" src="../assets/cbi-page-guard.js?v=20261110"></script>
 </head>
 <body data-cbi-protected data-cbi-access-code="INNTERCONECTA-STEP">
@@ -239,9 +239,21 @@
           <article class="card"><div class="panel-heading"><h2>Mapa de calor de puntuaciones</h2></div><div id="by-heat" class="table-scroll"></div></article>
           <article class="card"><div class="panel-heading"><h2>Composición por convocatoria</h2></div><div id="by-composition" class="bar-chart"></div></article>
         </section>
-        <section class="history-comparisons" aria-label="Colaboración territorial">
+        <section class="step-territorial" aria-label="Colaboración territorial">
           <article class="card"><div class="panel-heading"><h2>Proyectos concedidos por comunidad</h2></div><div id="by-region" class="bar-chart"></div><p class="small muted">Un proyecto puede contar en varias CCAA.</p></article>
-          <article class="card"><div class="panel-heading"><h2>Colaboración entre CCAA</h2></div><div id="by-pair" class="bar-chart"></div></article>
+          <article class="card">
+            <div class="panel-heading"><h2>Colaboración entre CCAA</h2></div>
+            <div class="step-collaboration-grid">
+              <div id="by-pair" class="bar-chart"></div>
+              <figure class="step-collaboration-figure">
+                <div id="by-pair-map"></div>
+                <figcaption class="small muted" id="collaboration-map-caption" hidden>
+                  A mayor grosor, más proyectos.
+                  <small>Cartografía adaptada de IGN / geoBoundaries · CC BY 4.0.</small>
+                </figcaption>
+              </figure>
+            </div>
+          </article>
         </section>
         <section class="card">
           <div class="heading"><h3>Detalle de la selección</h3><span id="table-count" class="small muted"></span></div>

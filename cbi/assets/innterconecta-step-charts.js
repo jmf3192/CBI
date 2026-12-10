@@ -1,3 +1,5 @@
+import { collaborationOutlines, collaborationRegions } from './innterconecta-step-collaboration-map.js?v=20261210-24';
+
 const ns = 'http://www.w3.org/2000/svg';
 const palette = { blue:'#638ca5', navy:'#193a54', green:'#39846a', orange:'#c8813c', gray:'#a8bac9' };
 const n = new Intl.NumberFormat('es-ES', {maximumFractionDigits:1});
@@ -17,6 +19,45 @@ function empty(target) {
   p.className = 'small muted'; p.textContent = 'Sin datos para la selección.';
   target.replaceChildren(p);
 }
+export function collaborationMap(target, entries) {
+  const links = entries.flatMap(([label, count]) => {
+    const [from, to] = label.split(' · ').map(region => collaborationRegions.get(region));
+    return from && to ? [{ from, to, label, count }] : [];
+  });
+  if (!links.length) {
+    empty(target);
+    return false;
+  }
+
+  const svg = chart(target, 'Mapa de colaboración entre comunidades autónomas', 540, 500);
+  svg.classList.add('step-collaboration-map');
+  svg.append(element('rect', { x: 23, y: 404, width: 162, height: 89, rx: 5, class: 'step-collaboration-inset' }));
+  for (const d of collaborationOutlines) svg.append(element('path', { d, class: 'step-collaboration-shape' }));
+
+  const max = Math.max(...links.map(link => link.count));
+  for (const { from, to, label, count } of links) {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const x = (from.x + to.x) / 2 - dy * .18;
+    const y = (from.y + to.y) / 2 + dx * .18;
+    const path = element('path', {
+      d: 'M ' + from.x + ' ' + from.y + ' Q ' + x + ' ' + y + ' ' + to.x + ' ' + to.y,
+      class: 'step-collaboration-link', 'stroke-width': 1.25 + 7 * count / max,
+    });
+    path.append(element('title', {}, label + ': ' + n.format(count) + (count === 1 ? ' proyecto' : ' proyectos')));
+    svg.append(path);
+  }
+
+  const regions = new Set(links.flatMap(link => [link.from, link.to]));
+  for (const { x, y, label } of regions) {
+    svg.append(
+      element('circle', { cx: x, cy: y, r: 4.5, class: 'step-collaboration-node' }),
+      element('text', { x: x + 7, y: y - 7, class: 'step-collaboration-label' }, label),
+    );
+  }
+  return true;
+}
+
 export function histogram(target, scores, marks = [], { PAIP = false, series = [] } = {}) {
   if (!scores.length) return empty(target);
   const width=PAIP?1000:640,height=PAIP?280:236,x0=PAIP?25:40,y0=PAIP?239:198,plot=width-x0-25;
@@ -130,3 +171,4 @@ export function wheel(target, detail, criteria) {
   });
   svg.append(element('text',{x:125,y:132,'text-anchor':'middle',style:'font-size:32px;fill:#001e34'},'100'),element('text',{x:125,y:153,'text-anchor':'middle'},'puntos'));
 }
+

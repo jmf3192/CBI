@@ -2,7 +2,7 @@ import { CBI } from './cbi-supabase.js?v=20261210-10';
 import { boe, sources, eligibilityHelp, scoringParts, historicalTopics } from './innterconecta-step-help.js?v=20261209-8';
 import { assess, allocateRequestedAid, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261210-23';
 
-import { histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261209-9';
+import { collaborationMap, histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261210-24';
 import { editionParticipation, editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261210-11';
 import { projectDetails } from './innterconecta-step-project-details.js?v=20261209-5';
 
@@ -959,7 +959,10 @@ function renderHistory() {
   }
   bars('by-region',tally(awards.flatMap(publishedRegions)).sort((a,b) => b[1]-a[1]));
   const ids = new Set(awards.map((r) => r.id_proyecto));
-  bars('by-pair',tally(state.pairs.filter((r) => ids.has(r.id_proyecto)).map((r) => r.ccaa_1 + ' · ' + r.ccaa_2)).sort((a,b) => b[1]-a[1]).slice(0,10));
+  const collaboration = tally(state.pairs.filter(row => ids.has(row.id_proyecto))
+    .map(row => row.ccaa_1 + ' · ' + row.ccaa_2)).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  bars('by-pair', collaboration);
+  get('collaboration-map-caption').hidden = !collaborationMap(get('by-pair-map'), collaboration);
   const pages = Math.max(1,Math.ceil(rows.length / 20));
   state.page = Math.max(0,Math.min(pages-1,state.page));
   get('cases').replaceChildren(...rows.slice(state.page * 20, (state.page + 1) * 20).map(historicalCaseRow));
