@@ -1,6 +1,6 @@
 import { CBI } from './cbi-supabase.js?v=20261210-10';
 import { boe, sources, eligibilityHelp, scoringParts, historicalTopics } from './innterconecta-step-help.js?v=20261209-8';
-import { assess, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261209-1';
+import { assess, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261210-12';
 
 import { histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261209-9';
 import { editionParticipation, editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261210-11';
@@ -462,7 +462,7 @@ function updateForecast() {
   const chance=f?.ownChance;
   get('step-prob').textContent=chance == null ? '—' : Intl.NumberFormat('es-ES',{style:'percent',maximumFractionDigits:1}).format(chance);
   get('step-prob-ring').style.setProperty('--step-probability',((chance??0)*100)+'%');
-  get('step-prob-note').textContent=chance == null ? 'Pendiente de requisitos, nota e importe.' : 'Frecuencia en los escenarios simulados.';
+  get('step-prob-note').textContent=chance == null ? 'Pendiente de requisitos, nota e importe.' : fmt.format(f.ownFunded) + ' de ' + fmt.format(f.repetitions) + ' escenarios con financiación.';
   get('step-rank').textContent=show(f?.ownRank);
   state.estimate = f;
   renderForecastCharts();
