@@ -468,19 +468,12 @@ function updateForecast() {
   renderForecastCharts();
   if (!f) {
     get('forecast-results').replaceChildren();
-    get('forecast-details').hidden = true;
     get('forecast-context').textContent = scores.length && grants.length ? 'Introduce un crédito positivo y entre 1 y 2.000 expedientes evaluados. El total debe incluir las competidoras conocidas.' : 'No hay suficientes registros disponibles para calcular el escenario.';
     return;
   }
   renderMetrics(get('forecast-results'), [
     ['Proyectos financiables · mediana', show(f.seats[1])],
     ['Nota de corte · mediana', f.cutoff ? show(f.cutoff[1]) : 'Sin corte estimado'],
-  ]);
-  get('forecast-details').hidden = false;
-  renderMetrics(get('forecast-extra'), [
-    ['Proyectos financiables · P10–P90', f.seats[0] + '–' + f.seats[2]],
-    ['Nota de corte · P10–P90', f.cutoff ? show(f.cutoff[0]) + '–' + show(f.cutoff[2]) : 'Sin corte estimado'],
-    ['Escenarios sin corte por crédito', Intl.NumberFormat('es-ES',{style:'percent',maximumFractionDigits:1}).format(f.allFunded)],
   ]);
   get('forecast-context').textContent = scores.length + ' expedientes con nota y ' + grants.length + ' concesiones STEP 2025 en la muestra. Resultados condicionados a los supuestos introducidos.';
 }

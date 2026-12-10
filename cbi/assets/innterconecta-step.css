@@ -74,9 +74,6 @@ body[data-view=history] .call-summary .call-facts { display: grid; }
 .step-requirement p { margin: 4px 0 7px; }
 .step-choices { display: inline-flex; gap: 4px; background: #f7f9fb; padding: 3px; border-radius: 6px; }
 .step-choices button { padding: 5px 9px; border: 0; background: transparent; }
-.step-forecast-extra { display: grid; grid-template-columns: repeat(auto-fit,minmax(135px,1fr)); gap: 12px; margin-top: 10px; }
-.step-forecast-extra span, .step-forecast-extra strong { display: block; }
-.step-forecast-extra strong { color: var(--navy); }
 .step-chart .step-chart-tag { fill: white; }
 .step-chart .step-solid-reference { stroke-width: 2; }
 .step-history-filters { padding: 0; grid-template-columns: minmax(115px,.8fr) minmax(165px,1fr) minmax(110px,.75fr) minmax(175px,1.4fr) minmax(150px,1fr); }
