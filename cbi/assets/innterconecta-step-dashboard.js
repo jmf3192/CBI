@@ -65,7 +65,6 @@ function bindTabs() {
         document.body.dataset.view = isSimulation ? 'simulation' : 'history';
         get('page-title').textContent = isSimulation ? 'Simulador de solicitud INNTERCONECTA STEP' : 'INNTERCONECTA · Data room';
       }
-      if (tab.id === 'tab-cdti') loadCdti();
       if (focus) tab.focus();
     };
     tabs.forEach((tab, index) => {
@@ -745,7 +744,9 @@ function renderHistory() {
   renderComparisons(rows);
   renderEditionParticipation(get('year').value, get('program').value);
   get('table-count').textContent=fmt.format(rows.length)+' expedientes';
-  for(const btn of get('edition-tabs').querySelectorAll('button'))btn.setAttribute('aria-pressed',btn.dataset.year===get('year').value);
+  for (const button of get('edition-tabs').querySelectorAll('[data-year]')) {
+    button.setAttribute('aria-pressed', !get('historical-results').hidden && button.dataset.year === get('year').value);
+  }
   bars('by-region',tally(awards.flatMap(publishedRegions)).sort((a,b) => b[1]-a[1]));
   const ids = new Set(awards.map((r) => r.id_proyecto));
   bars('by-pair',tally(state.pairs.filter((r) => ids.has(r.id_proyecto)).map((r) => r.ccaa_1 + ' · ' + r.ccaa_2)).sort((a,b) => b[1]-a[1]).slice(0,10));
@@ -855,6 +856,23 @@ function addDownload(file,label,data) {
   a.download = file;
   get('downloads').append(a);
 }
+function showEditionView(panelId) {
+  get('historical-results').hidden = panelId !== 'historical-results';
+  for (const id of ['tab-innterconecta-topics', 'tab-cdti']) {
+    const button = get(id);
+    const target = button.getAttribute('aria-controls');
+    const active = target === panelId;
+    button.setAttribute('aria-pressed', active);
+    get(target).hidden = !active;
+  }
+  if (panelId !== 'historical-results') {
+    for (const button of get('edition-tabs').querySelectorAll('[data-year]')) {
+      button.setAttribute('aria-pressed', 'false');
+    }
+  }
+  if (panelId === 'cdti-aprobados') loadCdti();
+}
+
 async function load() {
   const files = [
     'proyectos.csv','socios.csv','pares_ccaa.csv','cobertura.csv?v=20261210-2','resultados_step_2025.csv?v=20261210-2',
@@ -899,9 +917,17 @@ async function load() {
   options('year',[...state.rows.map(row => row.anio_convocatoria), ...historicalYears],true);
   for(const option of get('year').options) {
     const label = option.value || 'Todos desde 2011';
-    const button=make('button',label);button.type='button';button.dataset.year=option.value;
-    button.addEventListener('click',()=>{get('year').value=option.value;state.page=0;renderHistory();});
-    get('edition-tabs').append(button);
+    const button = make('button', label);
+    button.type = 'button';
+    button.dataset.year = option.value;
+    button.setAttribute('aria-controls', 'historical-results');
+    button.addEventListener('click', () => {
+      showEditionView('historical-results');
+      get('year').value = option.value;
+      state.page = 0;
+      renderHistory();
+    });
+    get('tab-innterconecta-topics').before(button);
   }
   options('region',state.rows.flatMap((r) => [...publishedRegions(r),r.ccaa_convocatoria]));
   options('outcome',state.rows.map((r) => r.resultado));
@@ -1102,6 +1128,10 @@ async function loadCdti() {
 }
 
 bindTabs();
+for (const id of ['tab-innterconecta-topics', 'tab-cdti']) {
+  const button = get(id);
+  button.addEventListener('click', () => showEditionView(button.getAttribute('aria-controls')));
+}
 if (document.body.dataset.cbiAccess === 'granted') {
   setupApplication();
   load();
@@ -1109,6 +1139,6 @@ if (document.body.dataset.cbiAccess === 'granted') {
   document.addEventListener('cbi:access-granted', () => {
     setupApplication();
     load();
-    if (get('tab-cdti').getAttribute('aria-selected') === 'true') loadCdti();
+    if (get('tab-cdti').getAttribute('aria-pressed') === 'true') loadCdti();
   }, { once: true });
 }
