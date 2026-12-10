@@ -38,6 +38,8 @@
 .bar-track i.withdrawn,.step-key.withdrawn { background: #c8813c; }
 .bar-track i.excluded,.step-key.excluded { background: #8756a2; }
 .bar-track i.proposal-only,.step-key.proposal-only { background: #8293a2; }
+.bar-track i.unfunded,.step-key.unfunded { background: #a66116; }
+.bar-track i.undocumented,.step-key.undocumented { background: #d3dae2; }
 .step-volume-track i.submitted,.step-key.submitted { background: #b6c8dc; }
 #step-prob-ring { background: radial-gradient(circle at center,#fff 0 58%,transparent 59%), conic-gradient(#39846a var(--step-probability,0%),#eef2f5 0); }
 #step-prob-ring strong { position: relative; }

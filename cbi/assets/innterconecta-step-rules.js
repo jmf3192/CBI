@@ -19,7 +19,7 @@ export const editionParticipation = [
     year: '2016', submitted: 295, approved: 64,
   },
   {
-    year: '2018', approved: 67,
+    year: '2018', submitted: 183, approved: 67,
     note: '182 resultados definitivos y 1 solo en propuesta.',
   },
   {

@@ -2,7 +2,7 @@ import { boe, sources, eligibilityHelp, scoringParts, historicalTopics } from '.
 import { assess, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261209-1';
 
 import { histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261209-9';
-import { editionParticipation, editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261210-1';
+import { editionParticipation, editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261210-7';
 import { projectDetails } from './innterconecta-step-project-details.js?v=20261209-5';
 
 const get = (id) => document.getElementById(id);
@@ -646,6 +646,25 @@ function renderEditionParticipation(year, program) {
   get('historical-participation').hidden = !chart.length;
 }
 
+function compositionBreakdown(entries, total) {
+  const groups = outcomeBreakdown(entries);
+  const denied = groups.find(group => group.style === 'denied');
+  const unfunded = entries.filter(row => row.resultado === 'Desestimado' &&
+    /^insuficiencia de presupuesto disponible para financiar (este proyecto|su solicitud) con cargo a la presente convocatoria\.?$/.test(normal(row.motivo).trim())
+  ).length;
+  if (unfunded) {
+    denied.count -= unfunded;
+    groups.splice(groups.indexOf(denied) + 1, 0, {
+      label: 'Sin financiación por presupuesto', style: 'unfunded', count: unfunded,
+    });
+  }
+  const undocumented = total - groups.reduce((sum, group) => sum + group.count, 0);
+  if (undocumented) {
+    groups.push({ label: 'Sin concesión · sin desglose', style: 'undocumented', count: undocumented });
+  }
+  return groups.filter(group => group.count);
+}
+
 function renderComparisons(rows) {
   const editions=tally(rows.map((r)=>r.anio_convocatoria)).sort(([a],[b])=>a.localeCompare(b));
   const scored=rows.filter((r)=>Number.isFinite(num(r.puntos)));
@@ -665,9 +684,12 @@ function renderComparisons(rows) {
     body.append(line);
   }
   get('by-heat').replaceChildren(body.rows.length?table:make('p','Sin puntuaciones publicadas para la selección.'));
-  const composition = editions.map(([year,total]) => {
+  const subset = ['history-topic', 'region', 'outcome', 'search'].some(id => get(id).value.trim());
+  const composition = editions.map(([year, count]) => {
     const entries = rows.filter(row => row.anio_convocatoria === year);
-    const groups = outcomeBreakdown(entries);
+    const submitted = editionParticipation.find(edition => edition.year === year)?.submitted;
+    const total = subset ? count : Math.max(count, submitted ?? count);
+    const groups = compositionBreakdown(entries, total);
     const row = make('div');
     row.className = 'step-composition-row';
     const heading = make('div');
