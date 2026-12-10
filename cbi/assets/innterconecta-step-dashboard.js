@@ -17,7 +17,7 @@ const fmt = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
 const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 });
 const show = (number, formatter = fmt) => Number.isFinite(number) ? formatter.format(number) : '—';
 const root = '../data/innterconecta-step/';
-const state = { partners: [], rows: [], members: new Map(), annualAmounts: new Map(), pairs: [], results: [], page: 0, manual: [], assessment: null, estimate: null, shown: new Map() };
+const state = { partners: [], rows: [], members: new Map(), annualAmounts: new Map(), pairs: [], results: [], page: 0, manual: [], assessment: null, estimate: null };
 
 function cellRow(values) {
   const tr = make('tr');
@@ -728,24 +728,41 @@ function renderHistory() {
   bars('by-pair',tally(state.pairs.filter((r) => ids.has(r.id_proyecto)).map((r) => r.ccaa_1 + ' · ' + r.ccaa_2)).sort((a,b) => b[1]-a[1]).slice(0,10));
   const pages = Math.max(1,Math.ceil(rows.length / 20));
   state.page = Math.max(0,Math.min(pages-1,state.page));
-  state.shown = new Map(rows.slice(state.page*20,(state.page+1)*20).map((r) => [r.id_proyecto,r]));
-  get('cases').replaceChildren(...[...state.shown.values()].map((r) => {
-    const title = make('div');
-    const code = make('strong',caseText(r));
-    code.className = 'case-code';
-    title.append(code,r.titulo || '—');
-    appendTopics(title, historyTopics(r));
-    const button = make('button','Ver ficha');
-    button.type = 'button';
-    button.dataset.caseId = r.id_proyecto;
-    button.setAttribute('aria-label','Ver ficha de ' + caseText(r));
-    return cellRow([r.anio_convocatoria + ' · ' + r.programa,title,r.representante,caseRegions(r),r.resultado,show(num(r.puntos)),show(num(r.subvencion_eur),eur),button]);
-  }));
+  get('cases').replaceChildren(...rows.slice(state.page * 20, (state.page + 1) * 20).map(historicalCaseRow));
   get('pagination').hidden = pages <= 1;
   get('page').textContent = (state.page+1) + ' de ' + pages;
   get('prev').disabled = state.page === 0;
   get('next').disabled = state.page >= pages-1;
 }
+function historicalCaseRow(row) {
+  const title = make('div');
+  const code = make('strong', caseText(row));
+  code.className = 'case-code';
+  title.append(code, row.titulo || '—');
+  appendTopics(title, historyTopics(row));
+  const button = make('button', 'Ver ficha');
+  button.type = 'button';
+  button.setAttribute('aria-label', 'Ver ficha de ' + caseText(row));
+  button.addEventListener('click', () => openCase(row));
+  return cellRow([
+    row.anio_convocatoria + ' · ' + row.programa, title, row.representante, caseRegions(row),
+    row.resultado, show(num(row.puntos)), show(num(row.subvencion_eur), eur), button,
+  ]);
+}
+
+function renderInnterconectaTopics() {
+  const selected = get('innterconecta-topic').value;
+  const rows = state.rows.filter(row => {
+    const topics = historyTopics(row);
+    return topics.length && matchesTopic(topics, selected);
+  }).sort((a, b) => b.anio_convocatoria.localeCompare(a.anio_convocatoria) ||
+    caseText(a).localeCompare(caseText(b), 'es'));
+  get('innterconecta-topic-status').textContent = rows.length
+    ? fmt.format(rows.length) + ' expedientes'
+    : 'Sin expedientes con esa etiqueta.';
+  get('innterconecta-topic-cases').replaceChildren(...rows.map(historicalCaseRow));
+}
+
 function openCase(r) {
   const detail = get('case-detail');
   get('case-title').textContent = caseText(r);
@@ -875,10 +892,8 @@ async function load() {
   }
   get('prev').onclick = () => {state.page--;renderHistory();};
   get('next').onclick = () => {state.page++;renderHistory();};
-  get('cases').addEventListener('click',(e) => {
-    const r = state.shown.get(e.target.closest('[data-case-id]')?.dataset.caseId);
-    if (r) openCase(r);
-  });
+  get('innterconecta-topic').addEventListener('change', renderInnterconectaTopics);
+  renderInnterconectaTopics();
   const assumptions = scenario?.rows.find((r) => r.ejercicio === '2027');
   if (assumptions?.credito_eur) get('credits').value = assumptions.credito_eur;
   const scored = state.results.filter((r) => Number.isFinite(num(r.puntos))).length;
