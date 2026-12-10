@@ -1186,18 +1186,48 @@ function cdtiCaseButton(row) {
   return button;
 }
 
+function cdtiCaseFacts(row, partners) {
+  const unique = field => [...new Set(partners.map(partner => partner[field]).filter(Boolean))].join(' · ');
+  return [
+    ['Aprobación', row.fecha], ['Instrumento', row.instrumento], ['Tipo de ayuda', row.tipo],
+    ['Presupuesto registrado', show(num(row.presupuesto), eur)], ['Aportación CDTI', show(num(row.aportacion), eur)],
+    ['CCAA', row.ccaa.replaceAll(' | ', ' · ')], ['Área sectorial', unique('sector')], ['Origen de los fondos', unique('origen')],
+  ];
+}
+
+function cdtiPartnerCells(partner) {
+  return [
+    partner.entidad,
+    [partner.localidad, partner.provincia === partner.localidad ? '' : partner.provincia, partner.ccaa].filter(Boolean).join(' · '),
+    { S: 'Sí', N: 'No' }[partner.pyme] || '—',
+    show(num(partner.presupuesto), eur), show(num(partner.aportacion), eur),
+  ];
+}
+
+const cdtiSearchText = value => normal(value).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+function indexCdtiCase(row, topics, partners) {
+  const research = findProjectResearch(row.proyecto);
+  const fields = [row.proyecto, row.tema, row.beneficiarios, row.presupuesto, row.aportacion, ...topics.map(topic => topicLabels[topic])];
+  fields.push(...cdtiCaseFacts(row, partners).map(([, value]) => value));
+  for (const partner of partners) {
+    fields.push(...cdtiPartnerCells(partner), partner.presupuesto, partner.aportacion);
+  }
+  if (research) {
+    fields.push(research.title, research.id, research.note, ...(research.facts || []).flat());
+    for (const [name, ...amounts] of research.annual || []) {
+      fields.push(name, ...amounts, ...amounts.map(amount => show(amount, eur)));
+    }
+  }
+  return cdtiSearchText(fields.join(' '));
+}
+
 function openCdtiCase(row) {
   const detail = get('case-detail');
   const partners = cdtiPartners.get(cdtiKey(row)) || [];
   const metrics = make('dl');
   metrics.className = 'step-metrics';
-  const unique = (field) => [...new Set(partners.map(partner => partner[field]).filter(Boolean))].join(' · ');
-  const fields = [
-    ['Aprobación', row.fecha], ['Instrumento', row.instrumento], ['Tipo de ayuda', row.tipo],
-    ['Presupuesto registrado', show(num(row.presupuesto), eur)], ['Aportación CDTI', show(num(row.aportacion), eur)],
-    ['CCAA', row.ccaa.replaceAll(' | ', ' · ')], ['Área sectorial', unique('sector')], ['Origen de los fondos', unique('origen')],
-  ];
-  renderMetrics(metrics, fields.filter(([, value]) => value), true);
+  renderMetrics(metrics, cdtiCaseFacts(row, partners).filter(([, value]) => value), true);
   get('case-title').textContent = row.proyecto;
   detail.replaceChildren();
   appendTopics(detail, row.topics);
@@ -1207,12 +1237,7 @@ function openCdtiCase(row) {
     sector.className = 'step-case-section';
     sector.append(make('h3', 'Beneficiarios registrados'), caseTable(
       ['Entidad', 'Localidad y CCAA registradas', 'Pyme', 'Presupuesto', 'Aportación CDTI'],
-      partners.map(partner => [
-        partner.entidad,
-        [partner.localidad, partner.provincia === partner.localidad ? '' : partner.provincia, partner.ccaa].filter(Boolean).join(' · '),
-        { S: 'Sí', N: 'No' }[partner.pyme] || '—',
-        show(num(partner.presupuesto), eur), show(num(partner.aportacion), eur),
-      ]),
+      partners.map(cdtiPartnerCells),
     ));
     detail.append(sector);
   }
@@ -1229,7 +1254,7 @@ function catalogueCell(main, detail) {
 
 function renderCdti() {
   const [topic, year, instrument, search] = cdtiFilters.map(id => get(id).value);
-  const query = normal(search).trim().split(/\s+/).filter(Boolean);
+  const query = cdtiSearchText(search).split(' ').filter(Boolean);
   const selection = cdtiRows.filter(row => matchesTopic(row.topics, topic) &&
     (!year || row.fecha.endsWith(year)) && (!instrument || row.instrumento === instrument) &&
     query.every(word => row.searchable.includes(word)),
@@ -1272,14 +1297,15 @@ async function loadCdti() {
       if (!cdtiPartners.has(key)) cdtiPartners.set(key, []);
       cdtiPartners.get(key).push(partner);
     }
-    cdtiRows = rows.map(row => ({
-      ...row,
-      topics: cdtiTopics[row.tema] || [],
-      sortDate: row.fecha.split('/').reverse().join(''),
-      searchable: normal([row.proyecto, row.beneficiarios, row.ccaa, findProjectResearch(row.proyecto)?.title,
-        ...((cdtiPartners.get(cdtiKey(row)) || []).map(partner => partner.localidad)),
-      ].join(' ')),
-    })).sort((a,b) => b.sortDate.localeCompare(a.sortDate) || a.proyecto.localeCompare(b.proyecto,'es'));
+    cdtiRows = rows.map(row => {
+      const topics = cdtiTopics[row.tema] || [];
+      return {
+        ...row,
+        topics,
+        sortDate: row.fecha.split('/').reverse().join(''),
+        searchable: indexCdtiCase(row, topics, cdtiPartners.get(cdtiKey(row)) || []),
+      };
+    }).sort((a,b) => b.sortDate.localeCompare(a.sortDate) || a.proyecto.localeCompare(b.proyecto,'es'));
     options('cdti-year', cdtiRows.map(row => row.fecha.slice(-4)), true);
     options('cdti-instrument', cdtiRows.map(row => row.instrumento));
     for (const id of cdtiFilters) get(id).addEventListener(id === 'cdti-search' ? 'input' : 'change', () => { cdtiPage = 0; renderCdti(); });
