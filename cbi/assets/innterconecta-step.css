@@ -6,6 +6,9 @@
 .step-table .case-code { color: var(--muted); font-size: .75rem; display: block; margin-bottom: 3px; }
 #historicos .bar-row { grid-template-columns: minmax(90px,1.2fr) minmax(45px,2fr) minmax(22px,auto); }
 #historicos .history-comparisons { margin-top: 20px; }
+.step-primary-tabs { flex-wrap: wrap; }
+.step-primary-tabs > button { white-space: normal; }
+.step-tab-subtitle { display: block; font-size: .88em; font-weight: 400; }
 #edition-tabs { flex-wrap: wrap; }
 #edition-tabs > button { max-width: 100%; white-space: normal; }
 .step-history-charts {
@@ -95,6 +98,7 @@ body[data-view=history] .call-summary .call-facts { display: grid; }
   .step-history-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 560px) {
+  .step-primary-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .step-rule-grid { grid-template-columns: 1fr; gap: 12px; }
   #historicos .kpi { padding: 14px; min-width: 0; }
   #historicos .kpi strong { overflow-wrap: anywhere; }
