@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="../assets/paid-aragon-dashboard.css?v=20261123-3">
   <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261210-10">
   <script defer src="../assets/cbi-data-workspace.js?v=20261110"></script>
-  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261210-10"></script>
+  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261210-11"></script>
   <script type="module" src="../assets/cbi-page-guard.js?v=20261110"></script>
 </head>
 <body data-cbi-protected data-cbi-access-code="INNTERCONECTA-STEP">
@@ -31,8 +31,8 @@
             <button type="button" class="source-button" id="open-current-rules">Ver criterios y temáticas</button>
           </div>
         </details>
-        <a class="source-button" href="https://www.cdti.es/ayudas/innterconecta-step-2026">Consultar convocatoria</a>
-        <a class="source-button" href="https://www.cdti.es/sites/default/files/2026-11/1.convocatoria_cdti-step_2026_v08_vade_fdotr.pdf">Resolución y anexos</a>
+        <a class="source-button" target="_blank" rel="noopener" href="https://www.cdti.es/ayudas/innterconecta-step-2026">Consultar convocatoria</a>
+        <a class="source-button" target="_blank" rel="noopener" href="https://www.cdti.es/sites/default/files/2026-11/1.convocatoria_cdti-step_2026_v08_vade_fdotr.pdf">Resolución y anexos</a>
       </div>
     </div>
     <div class="tabs" role="tablist" aria-label="Área de trabajo">
@@ -79,10 +79,10 @@
               </div>
               <label for="own-requested">Ayuda a solicitar (€)</label>
               <div class="range-number">
-                <input type="range" id="own-range" min="0" max="0" step="0.01" value="0" disabled aria-label="Ajustar ayuda a solicitar">
-                <input type="number" id="own-requested" min="0.01" step="0.01" inputmode="decimal" disabled>
+                <input type="range" id="own-range" min="0" max="0" step="0.01" value="0" disabled aria-label="Ajustar ayuda a solicitar" aria-describedby="own-limit">
+                <input type="number" id="own-requested" min="0.01" step="0.01" inputmode="decimal" aria-describedby="own-limit" disabled>
               </div>
-              <p class="small muted" id="own-limit">Completa el presupuesto y la comprobación de colaboración para habilitar este importe.</p>
+              <p class="small muted" id="own-limit" role="status">Indica el tipo de empresa y la actividad de cada participante.</p>
             </section>
             <section class="card">
               <div class="step-info-line"><h2>Intensidad en colaboración efectiva</h2><span id="rates-help"></span></div>

@@ -212,6 +212,8 @@ export function renderRules(target, rules, showSources = true) {
     for (const [label, url] of rules.sources) {
       const anchor = node('a', label);
       anchor.href = url;
+      anchor.target = '_blank';
+      anchor.rel = 'noopener';
       sources.append(anchor);
     }
     target.append(node('h3', 'Fuentes'), sources);

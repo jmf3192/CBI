@@ -3,7 +3,7 @@ import { boe, sources, eligibilityHelp, scoringParts, historicalTopics } from '.
 import { assess, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261209-1';
 
 import { histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261209-9';
-import { editionParticipation, editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261210-10';
+import { editionParticipation, editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261210-11';
 import { projectDetails } from './innterconecta-step-project-details.js?v=20261209-5';
 
 const get = (id) => document.getElementById(id);
@@ -36,6 +36,8 @@ function link(url, title) {
     if (parsed.protocol === 'https:' || (parsed.origin === location.origin && parsed.protocol === 'http:')) {
       const a = make('a', title);
       a.href = parsed.href;
+      a.target = '_blank';
+      a.rel = 'noopener';
       return a;
     }
   } catch {
@@ -363,31 +365,70 @@ function updateAssessment() {
   get('assessment-meter').style.width = (model.score ?? 0) + '%';
   get('assessment-aid').textContent = show(model.maxAid, eur);
   get('assessment-budget').textContent = 'Presupuesto elegible: ' + show(model.total, eur);
-  syncRequested(model.maxAid);
+  syncRequested();
   updateForecast();
   get('assessment-note').textContent = model.scorePass == null ? 'Autoevaluación pendiente.' : model.scorePass ? 'Umbrales alcanzados.' : 'Umbrales pendientes.';
   state.partners.slice(0, model.aid?.length || Number(get('partner-count').value)).forEach((p, i) => {
     p.aid.textContent = model.aid ? 'Ayuda máxima: ' + show(model.aid[i], eur) : '';
   });
 }
-function syncRequested(max) {
-  const req=get('own-requested'), range=get('own-range');
-  const available=Number.isFinite(max)&&max>0;
-  req.disabled=range.disabled=!available;
-  req.max=range.max=available ? String(Math.floor(max*100)/100) : '0';
-  range.value=available && req.value ? String(Math.min(req.valueAsNumber,max)) : '0';
-  get('own-limit').textContent=available ? 'Máximo teórico: '+show(max,eur) : 'Pendiente de presupuesto y colaboración.';
-  req.setCustomValidity(available&&req.valueAsNumber>max ? 'La ayuda solicitada supera el máximo teórico.' : '');
+function missingAidRequirement() {
+  const count = Number(get('partner-count').value);
+  if (state.partners.slice(0, count).some(partner => !partner.size.value || !partner.activity)) {
+    return 'Indica el tipo de empresa y la actividad de cada participante.';
+  }
+  if (state.assessment.eligibility[3][1] === false) return 'El consorcio debe incluir al menos una pyme.';
+  if (state.assessment.eligibility[6][1] === false) return 'Ninguna empresa puede superar el 70 % del presupuesto.';
+  return 'Confirma la autonomía de las empresas y el límite de los grupos vinculados en Elegibilidad y criterios para habilitar la colaboración.';
 }
+
+function syncRequested() {
+  const input = get('own-requested');
+  const range = get('own-range');
+  const hint = get('own-limit');
+  const max = Math.round((state.assessment?.maxAid ?? 0) * 100) / 100;
+  const available = max > 0;
+  input.disabled = range.disabled = !available;
+  input.max = available ? String(max) : '';
+  range.max = String(max);
+  const amount = input.valueAsNumber;
+  range.value = String(available && Number.isFinite(amount) ? Math.min(max, Math.max(0, amount)) : 0);
+
+  let error = '';
+  if (available) {
+    if (input.validity.badInput || input.validity.rangeUnderflow) error = 'Introduce un importe positivo.';
+    else if (input.validity.rangeOverflow) error = 'El importe supera el máximo teórico.';
+    else if (input.validity.stepMismatch) error = 'Usa hasta dos decimales.';
+  }
+  input.setCustomValidity(error);
+  if (error) input.setAttribute('aria-invalid', 'true');
+  else input.removeAttribute('aria-invalid');
+  const message = available
+    ? [error, 'Máximo teórico: ' + show(max, eur)].filter(Boolean).join(' ')
+    : missingAidRequirement();
+  if (hint.textContent !== message) hint.textContent = message;
+}
+
+function requestedAid() {
+  const input = get('own-requested');
+  return !input.disabled && input.validity.valid ? input.valueAsNumber : NaN;
+}
+
 function setupApplication() {
   setupSelfEvaluation();
   get('rates-help').append(requirementHelp('rates', 'Intensidades de ayuda'));
   get('research-help').append(requirementHelp('research', 'Subcontratación a organismos de investigación'));
-  get('own-range').addEventListener('input',()=>{
-    get('own-requested').value=get('own-range').valueAsNumber>0?get('own-range').value:'';
+  get('own-range').addEventListener('input', () => {
+    const range = get('own-range');
+    get('own-requested').value = range.valueAsNumber > 0 ? range.value : '';
   });
   get('solicitud').addEventListener('input', (event) => {
     if (event.target.closest('#escenario')) return;
+    if (event.target.id === 'own-range' || event.target.id === 'own-requested') {
+      syncRequested();
+      updateForecast();
+      return;
+    }
     if (event.target.id === 'partner-count') renderPartners();
     if (event.target.id.startsWith('self-score-')) {
       collectScores();
@@ -414,8 +455,8 @@ function openRules(year, showSources = false) {
 function updateForecast() {
   const scores = state.results.map((r) => num(r.puntos)).filter(Number.isFinite);
   const grants = state.results.filter((r) => r.resultado === 'Concedido').map((r) => num(r.subvencion_concedida_eur)).filter(Number.isFinite);
-  const assessment=state.assessment, wanted=get('own-requested').valueAsNumber;
-  const own=assessment?.scorePass && assessment.eligibility.every(([,r])=>r===true) && wanted>0 && wanted<=assessment.maxAid
+  const assessment=state.assessment, wanted=requestedAid();
+  const own=assessment?.scorePass && assessment.eligibility.every(([,r])=>r===true) && wanted>0
     ? {score:assessment.score,aid:wanted} : null;
   const f = forecast({credits:get('credits').valueAsNumber,demand:get('demand').valueAsNumber,scores,grants,manual:state.manual,own});
   const chance=f?.ownChance;
@@ -451,7 +492,7 @@ for (const id of ['credits','demand']) get(id).addEventListener('input', () => {
 
 function renderForecastCharts() {
   const scores=state.results.map((r)=>num(r.puntos)).filter(Number.isFinite);
-  const own=state.assessment?.score, aid=get('own-requested').valueAsNumber, cutoff=state.estimate?.cutoff?.[1];
+  const own=state.assessment?.score, aid=requestedAid(), cutoff=state.estimate?.cutoff?.[1];
   const mean=scores.length ? scores.reduce((a,b)=>a+b,0)/scores.length : NaN;
   get('score-population').textContent = scores.length ? scores.length + ' expedientes STEP 2025' : '';
   get('own-score').textContent=show(own);
@@ -463,7 +504,7 @@ function renderForecastCharts() {
   ], { PAIP: true });
   const points=state.results.filter((r)=>r.resultado==='Concedido').map((r)=>({score:num(r.puntos),aid:num(r.subvencion_concedida_eur),name:r.expediente})).filter((r)=>Number.isFinite(r.score)&&Number.isFinite(r.aid));
   points.push(...state.manual.map((r)=>({...r,color:'orange'})));
-  if(Number.isFinite(own)&&aid>0&&aid<=state.assessment?.maxAid)points.push({score:own,aid,name:'Nuestro proyecto',color:'green'});
+  if(Number.isFinite(own)&&aid>0)points.push({score:own,aid,name:'Nuestro proyecto',color:'green'});
   scatter(get('forecast-scatter'),points);
 }
 function renderCompetitors() {
