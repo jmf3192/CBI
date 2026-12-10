@@ -1,6 +1,6 @@
 import { CBI } from './cbi-supabase.js?v=20261210-10';
 import { boe, sources, eligibilityHelp, scoringParts, historicalTopics } from './innterconecta-step-help.js?v=20261209-8';
-import { assess, allocateRequestedAid, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261210-22';
+import { assess, allocateRequestedAid, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261210-23';
 
 import { histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261209-9';
 import { editionParticipation, editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261210-11';
@@ -476,11 +476,20 @@ function renderRank(forecastResult) {
   rank.setAttribute('aria-label', hasRank ? 'Puesto mediano simulado: ' + fmt.format(forecastResult.ownRank) : 'Puesto mediano simulado pendiente');
   scale.hidden = !hasRank;
   if (hasRank) {
-    const ahead = fmt.format(Math.round(100 * (1 - position)));
-    const description = 'Posición relativa mediana, por delante del ' + ahead + ' % de las competidoras clasificadas con al menos 50 puntos.';
+    const [first, last] = forecastResult.ownRankRange;
+    const [start, end] = forecastResult.ownRelativeRankRange;
+    const firstPlace = fmt.format(first) + '.º';
+    const lastPlace = fmt.format(last) + '.º';
+    get('step-rank-range').textContent = '80 % central · ' + (first === last ? firstPlace : firstPlace + '–' + lastPlace);
+    const description = 'Tramo central del 80 %: del puesto ' + fmt.format(first) + ' al ' + fmt.format(last) +
+      ' entre las competidoras clasificadas con al menos 50 puntos.';
     scale.style.setProperty('--rank-position', (100 * position) + '%');
+    scale.style.setProperty('--rank-start', (100 * start) + '%');
+    scale.style.setProperty('--rank-end', (100 * end) + '%');
     scale.setAttribute('aria-label', description);
     scale.title = description;
+  } else {
+    get('step-rank-range').textContent = '';
   }
 }
 

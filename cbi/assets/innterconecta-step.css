@@ -51,6 +51,12 @@
   gap: 8px; color: var(--muted); font-size: .72rem;
 }
 .step-rank-track { position: relative; height: 4px; background: var(--line); border-radius: 4px; }
+.step-rank-track::before {
+  content: ""; position: absolute; top: 50%; left: var(--rank-start, 0%);
+  right: calc(100% - var(--rank-end, 0%)); height: 8px; border-radius: 4px;
+  background: #6991b5; transform: translateY(-50%);
+}
+.step-rank-range { grid-column: 1 / -1; line-height: 1.25; }
 .step-rank-track::after {
   content: ""; position: absolute; top: 50%; left: var(--rank-position, 0%);
   width: 10px; height: 10px; border-radius: 50%; background: var(--navy);

@@ -122,6 +122,7 @@ export function forecast({ credits, demand, scores, grants, manual = [], own = n
     counts.push(count);
   }
   const quantile = (values, p) => values[Math.round((values.length - 1) * p)];
+  const centralRange = values => values.length ? [quantile(values, 0.1), quantile(values, 0.9)] : null;
   ranks.sort((a,b) => a-b);
   relativeRanks.sort((a, b) => a - b);
   counts.sort((a,b) => a-b);
@@ -134,6 +135,8 @@ export function forecast({ credits, demand, scores, grants, manual = [], own = n
     ownFunded: ownValid ? ownFunded : null,
     ownRank: ranks.length ? quantile(ranks,0.5) : null,
     ownRelativeRank: relativeRanks.length ? quantile(relativeRanks, 0.5) : null,
+    ownRankRange: centralRange(ranks),
+    ownRelativeRankRange: centralRange(relativeRanks),
     repetitions,
   };
 }
