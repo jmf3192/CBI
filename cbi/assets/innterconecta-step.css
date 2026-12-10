@@ -182,8 +182,5 @@ body[data-view=history] .call-summary .call-facts { display: grid; }
 .step-composition-row .bar-track, .step-outcome-row .bar-track { margin-top: 5px; }
 
 .step-volume-chart { display: grid; gap: 12px; margin: 14px 0 20px; }
-.step-volume-chart[hidden] { display: none; }
 .step-volume-track { position: relative; height: 12px; margin-top: 5px; }
 .step-volume-track i { position: absolute; inset: 0 auto 0 0; min-width: 0; }
-#by-participation td small { display: block; color: var(--muted); }
-#by-participation .step-rule-sources small { flex-basis: 100%; color: var(--muted); }

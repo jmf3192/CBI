@@ -615,7 +615,6 @@ function renderEditionParticipation(year, program) {
     (!year || edition.year === year) &&
     (!program || program === (edition.year < '2025' ? 'FEDER Innterconecta' : 'STEP'))
   ));
-  get('historical-participation').hidden = !editions.length;
   const maxSubmitted = Math.max(...editionParticipation.map(edition => edition.submitted ?? 0));
   const chart = editions.filter(edition => Number.isFinite(edition.approved)).map(edition => {
     const row = make('div');
@@ -644,28 +643,7 @@ function renderEditionParticipation(year, program) {
     return row;
   });
   get('participation-chart').replaceChildren(...chart);
-  get('participation-chart').hidden = !chart.length;
-  get('participation-legend').hidden = !chart.length;
-  const territories = editions.flatMap(edition => (edition.regions || []).map(([region, submitted, approved]) =>
-    cellRow([edition.year, region, fmt.format(submitted), fmt.format(approved), percent(approved, submitted)])));
-  get('participation-regional').hidden = !territories.length;
-  get('by-participation-region').replaceChildren(...territories);
-  get('by-participation').replaceChildren(...editions.map(edition => {
-    const records = state.rows.filter(row => row.anio_convocatoria === edition.year).length;
-    const coverage = make('div', records ? fmt.format(records) + ' en CBI' : 'Pendiente');
-    if (edition.submitted && records < edition.submitted) {
-      const gap = edition.submitted - records;
-      coverage.append(make('small', fmt.format(gap) + ' sin ficha en CBI'));
-    }
-    return cellRow([
-      edition.year,
-      edition.submitted ? fmt.format(edition.submitted) : '—',
-      show(edition.approved),
-      edition.submitted ? percent(edition.approved, edition.submitted) : '—',
-      coverage,
-      make('small', edition.note || '—'),
-    ]);
-  }));
+  get('historical-participation').hidden = !chart.length;
 }
 
 function renderComparisons(rows) {
