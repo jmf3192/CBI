@@ -44,6 +44,19 @@
 .step-volume-track i.submitted,.step-key.submitted { background: #b6c8dc; }
 #step-prob-ring { background: radial-gradient(circle at center,#fff 0 58%,transparent 59%), conic-gradient(#39846a var(--step-probability,0%),#eef2f5 0); }
 #step-prob-ring strong { position: relative; }
+.step-rank-card > p { margin: 0; }
+.step-rank-card .rank-value { margin: 5px 0 8px; line-height: 1.1; font-size: 30px; }
+.step-rank-scale {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+  gap: 8px; color: var(--muted); font-size: .72rem;
+}
+.step-rank-track { position: relative; height: 4px; background: var(--line); border-radius: 4px; }
+.step-rank-track::after {
+  content: ""; position: absolute; top: 50%; left: var(--rank-position, 0%);
+  width: 10px; height: 10px; border-radius: 50%; background: var(--navy);
+  transform: translate(-50%, -50%);
+}
+
 .step-heat td:not(:first-child) { text-align: center; }
 
 .heading .source-actions { align-items: center; }

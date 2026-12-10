@@ -1,6 +1,6 @@
 import { CBI } from './cbi-supabase.js?v=20261210-10';
 import { boe, sources, eligibilityHelp, scoringParts, historicalTopics } from './innterconecta-step-help.js?v=20261209-8';
-import { assess, allocateRequestedAid, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261210-21';
+import { assess, allocateRequestedAid, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261210-22';
 
 import { histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261209-9';
 import { editionParticipation, editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261210-11';
@@ -467,6 +467,23 @@ function openRules(year, showSources = false) {
   renderRules(get('rules-content'), entry, showSources);
   get('rules-dialog').showModal();
 }
+function renderRank(forecastResult) {
+  const rank = get('step-rank');
+  const scale = get('step-rank-scale');
+  const position = forecastResult?.ownRelativeRank;
+  const hasRank = Number.isFinite(position);
+  rank.textContent = hasRank ? fmt.format(forecastResult.ownRank) + '.º' : '—';
+  rank.setAttribute('aria-label', hasRank ? 'Puesto mediano simulado: ' + fmt.format(forecastResult.ownRank) : 'Puesto mediano simulado pendiente');
+  scale.hidden = !hasRank;
+  if (hasRank) {
+    const ahead = fmt.format(Math.round(100 * (1 - position)));
+    const description = 'Posición relativa mediana, por delante del ' + ahead + ' % de las competidoras clasificadas con al menos 50 puntos.';
+    scale.style.setProperty('--rank-position', (100 * position) + '%');
+    scale.setAttribute('aria-label', description);
+    scale.title = description;
+  }
+}
+
 function updateForecast() {
   const scores = state.results.map((r) => num(r.puntos)).filter(Number.isFinite);
   const grants = state.results.filter((r) => r.resultado === 'Concedido').map((r) => num(r.subvencion_concedida_eur)).filter(Number.isFinite);
@@ -478,7 +495,7 @@ function updateForecast() {
   get('step-prob').textContent=chance == null ? '—' : Intl.NumberFormat('es-ES',{style:'percent',maximumFractionDigits:1}).format(chance);
   get('step-prob-ring').style.setProperty('--step-probability',((chance??0)*100)+'%');
   get('step-prob-note').textContent=chance == null ? 'Pendiente de requisitos, nota e importe.' : fmt.format(f.ownFunded) + ' de ' + fmt.format(f.repetitions) + ' escenarios con financiación.';
-  get('step-rank').textContent=show(f?.ownRank);
+  renderRank(f);
   state.estimate = f;
   renderForecastCharts();
   if (!f) {

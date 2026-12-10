@@ -79,7 +79,7 @@ export function forecast({ credits, demand, scores, grants, manual = [], own = n
   if (!scores.length || !grants.length || scores.some((x) => !Number.isFinite(x) || x < 0 || x > 100) || grants.some((x) => !Number.isFinite(x) || x <= 0)) return null;
   if (manual.length > demand || manual.some(({score, aid}) => !Number.isFinite(score) || score < 0 || score > 100 || !Number.isFinite(aid) || aid <= 0)) return null;
   const scenarioRandom = random(2027);
-  const counts = [], cutoffs = [], ranks = [];
+  const counts = [], cutoffs = [], ranks = [], relativeRanks = [];
   const ownValid = own && Number.isFinite(own.score) && own.score >= 50 && own.score <= 100 && Number.isFinite(own.aid) && own.aid > 0;
   let ownFunded = 0;
   let allFunded = 0;
@@ -103,7 +103,11 @@ export function forecast({ credits, demand, scores, grants, manual = [], own = n
     }
     const eligible = ranking.filter(row => row.score >= 50)
       .sort((a, b) => b.score - a.score || a.tie - b.tie);
-    if (ownScore !== null && ownScore >= 50) ranks.push(eligible.findIndex(row => row.own) + 1);
+    if (ownScore !== null && ownScore >= 50) {
+      const index = eligible.findIndex(row => row.own);
+      ranks.push(index + 1);
+      relativeRanks.push(index / Math.max(1, eligible.length - 1));
+    }
     let available = credits, count = 0;
     for (const entry of eligible) {
       if (entry.aid > available) {
@@ -119,6 +123,7 @@ export function forecast({ credits, demand, scores, grants, manual = [], own = n
   }
   const quantile = (values, p) => values[Math.round((values.length - 1) * p)];
   ranks.sort((a,b) => a-b);
+  relativeRanks.sort((a, b) => a - b);
   counts.sort((a,b) => a-b);
   cutoffs.sort((a,b) => a-b);
   return {
@@ -128,6 +133,7 @@ export function forecast({ credits, demand, scores, grants, manual = [], own = n
     ownChance: ownValid ? ownFunded / repetitions : null,
     ownFunded: ownValid ? ownFunded : null,
     ownRank: ranks.length ? quantile(ranks,0.5) : null,
+    ownRelativeRank: relativeRanks.length ? quantile(relativeRanks, 0.5) : null,
     repetitions,
   };
 }

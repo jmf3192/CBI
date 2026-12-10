@@ -7,9 +7,9 @@
   <link rel="icon" href="../../assets/favicon-conasoc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/cbi-page-guard.css">
   <link rel="stylesheet" href="../assets/paid-aragon-dashboard.css?v=20261123-3">
-  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261210-20">
+  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261210-22">
   <script defer src="../assets/cbi-data-workspace.js?v=20261110"></script>
-  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261210-21"></script>
+  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261210-22"></script>
   <script type="module" src="../assets/cbi-page-guard.js?v=20261110"></script>
 </head>
 <body data-cbi-protected data-cbi-access-code="INNTERCONECTA-STEP">
@@ -172,7 +172,13 @@
           </div>
           <div class="simulation-summary">
             <section class="card probability-card"><div class="probability-ring" id="step-prob-ring"><strong id="step-prob">—</strong></div><div><h2>Probabilidad de aprobación simulada</h2><p class="small muted" id="step-prob-note">Completa los requisitos, la puntuación y la ayuda solicitada.</p></div></section>
-            <section class="card"><p class="small muted">Posición mediana simulada</p><strong class="rank-value" id="step-rank">—</strong></section>
+            <section class="card step-rank-card">
+              <p class="small muted">Posición en la muestra</p>
+              <strong class="rank-value" id="step-rank" aria-label="Puesto mediano simulado">—</strong>
+              <div id="step-rank-scale" class="step-rank-scale" role="img" hidden>
+                <span aria-hidden="true">1.º</span><span class="step-rank-track" aria-hidden="true"></span><span aria-hidden="true">Último</span>
+              </div>
+            </section>
           </div>
           <section class="card assessment-card">
             <h2 id="eligibility-title">Pendiente de datos</h2>
