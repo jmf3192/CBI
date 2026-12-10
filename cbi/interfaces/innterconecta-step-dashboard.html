@@ -7,9 +7,9 @@
   <link rel="icon" href="../../assets/favicon-conasoc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/cbi-page-guard.css">
   <link rel="stylesheet" href="../assets/paid-aragon-dashboard.css?v=20261123-3">
-  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261210-18">
+  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261210-19">
   <script defer src="../assets/cbi-data-workspace.js?v=20261110"></script>
-  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261210-17"></script>
+  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261210-19"></script>
   <script type="module" src="../assets/cbi-page-guard.js?v=20261110"></script>
 </head>
 <body data-cbi-protected data-cbi-access-code="INNTERCONECTA-STEP">
@@ -180,13 +180,11 @@
       </footer>
     </section>
     <section id="historicos" class="step-panel" role="tabpanel" aria-labelledby="tab-expedientes" hidden>
-      <div class="input-tabs step-expedientes-tabs" role="tablist" aria-label="Vistas de Expedientes">
-        <button type="button" id="tab-historical-results" role="tab" aria-selected="true" aria-controls="historical-results">Histórico por convocatoria</button>
-        <button type="button" id="tab-innterconecta-topics" role="tab" aria-selected="false" aria-controls="innterconecta-topics" tabindex="-1">Drones y mantenimiento ferroviario <span class="step-tab-subtitle">en INNTERCONECTA</span></button>
-        <button type="button" id="tab-cdti" role="tab" aria-selected="false" aria-controls="cdti-aprobados" tabindex="-1">Aprobados CDTI <span class="step-tab-subtitle">Drones, aviación autónoma y mantenimiento ferroviario</span></button>
+      <div class="history-years" id="edition-tabs" role="group" aria-label="Convocatoria o catálogo">
+        <button type="button" id="tab-innterconecta-topics" aria-pressed="false" aria-controls="innterconecta-topics">Drones y mantenimiento ferroviario <span class="step-tab-subtitle">en INNTERCONECTA</span></button>
+        <button type="button" id="tab-cdti" aria-pressed="false" aria-controls="cdti-aprobados">Aprobados CDTI <span class="step-tab-subtitle">Drones, aviación autónoma y mantenimiento ferroviario</span></button>
       </div>
-      <div id="historical-results" role="tabpanel" aria-labelledby="tab-historical-results">
-        <div class="history-years" id="edition-tabs" role="group" aria-label="Convocatoria"></div>
+      <div id="historical-results">
         <div class="history-intro">
           <h2>Histórico desde 2011</h2>
           <button type="button" class="source-button" id="open-edition-rules" hidden>Ver criterios y temáticas</button>
@@ -237,7 +235,7 @@
           <div class="pagination" id="pagination" hidden><button type="button" id="prev">Anterior</button><span id="page"></span><button type="button" id="next">Siguiente</button></div>
         </section>
       </div>
-      <section id="innterconecta-topics" class="step-cdti-panel" role="tabpanel" aria-labelledby="tab-innterconecta-topics" hidden>
+      <section id="innterconecta-topics" class="step-cdti-panel" aria-labelledby="tab-innterconecta-topics" hidden>
         <div class="history-intro"><h2>Drones y mantenimiento ferroviario en INNTERCONECTA</h2></div>
         <div class="card filters step-cdti-filters">
           <label>Etiqueta<select id="innterconecta-topic"><option value="">Todas</option><option value="uav">Drones UAV</option><option value="rail">Mantenimiento ferroviario</option><option value="both">Ambas etiquetas</option></select></label>
@@ -250,7 +248,7 @@
           </table>
         </div>
       </section>
-      <section id="cdti-aprobados" class="step-cdti-panel" role="tabpanel" aria-labelledby="tab-cdti" hidden>
+      <section id="cdti-aprobados" class="step-cdti-panel" aria-labelledby="tab-cdti" hidden>
         <div class="history-intro">
           <h2>Drones, aviación autónoma y mantenimiento ferroviario</h2>
         </div>
