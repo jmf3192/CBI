@@ -7,9 +7,9 @@
   <link rel="icon" href="../../assets/favicon-conasoc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/cbi-page-guard.css">
   <link rel="stylesheet" href="../assets/paid-aragon-dashboard.css?v=20261123-3">
-  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261210-9">
+  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261210-10">
   <script defer src="../assets/cbi-data-workspace.js?v=20261110"></script>
-  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261210-9"></script>
+  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261210-10"></script>
   <script type="module" src="../assets/cbi-page-guard.js?v=20261110"></script>
 </head>
 <body data-cbi-protected data-cbi-access-code="INNTERCONECTA-STEP">
@@ -19,7 +19,7 @@
   </header>
   <main>
     <div class="heading">
-      <div><h1 id="page-title">Simulador de solicitud INNTERCONECTA STEP</h1></div>
+      <div><h1 id="page-title">Simulador de solicitud INNTERCONECTA STEP 2026</h1></div>
       <div class="source-actions">
         <details class="call-summary">
           <summary class="source-button">Convocatoria vigente 2026</summary>
@@ -36,7 +36,7 @@
       </div>
     </div>
     <div class="tabs" role="tablist" aria-label="Área de trabajo">
-      <button type="button" id="tab-solicitud" role="tab" aria-selected="true" aria-controls="solicitud">Configurar solicitud 2027</button>
+      <button type="button" id="tab-solicitud" role="tab" aria-selected="true" aria-controls="solicitud">Configurar solicitud 2026</button>
       <button type="button" id="tab-expedientes" role="tab" aria-selected="false" aria-controls="historicos" tabindex="-1">Expedientes</button>
     </div>
     <section id="solicitud" class="step-panel" role="tabpanel" aria-labelledby="tab-solicitud">
@@ -120,7 +120,7 @@
 
             </section>
             <details class="card step-scenario">
-              <summary>Ajustes del escenario 2027</summary>
+              <summary>Ajustes del escenario 2026</summary>
 
               <div class="step-form">
                 <label>Crédito hipotético (€)<input type="number" id="credits" min="1" step="100000" inputmode="numeric"></label>
@@ -141,7 +141,7 @@
               <div class="competition-metrics">
                 <div><strong id="own-score">—</strong><span>Nuestro proyecto</span></div>
                 <div><strong id="mean-score">—</strong><span>Media STEP 2025</span></div>
-                <div><strong id="cut-score">—</strong><span>Corte simulado 2027</span></div>
+                <div><strong id="cut-score">—</strong><span>Corte simulado 2026</span></div>
               </div>
               <details class="step-forecast-details" id="forecast-details" hidden>
                 <summary>Detalles de la simulación</summary><div id="forecast-extra" class="step-forecast-extra"></div>
@@ -173,6 +173,11 @@
           </section>
         </aside>
       </div>
+      <footer class="step-draft" aria-label="Simulación">
+        <span id="draft-status" role="status"></span>
+        <button type="button" id="draft-load" aria-label="Cargar simulación" disabled>Cargar</button>
+        <button type="button" id="draft-save" aria-label="Guardar simulación" disabled>Guardar</button>
+      </footer>
     </section>
     <section id="historicos" class="step-panel" role="tabpanel" aria-labelledby="tab-expedientes" hidden>
       <div class="history-years" id="edition-tabs" role="group" aria-label="Convocatoria o catálogo">
@@ -208,14 +213,10 @@
           <div id="participation-chart" class="step-volume-chart"></div>
         </section>
         <div class="step-history-charts">
-          <div class="step-history-chart-column">
-            <section class="card"><h3>Distribución de puntuaciones</h3><div id="by-score" class="competition-chart"></div><div id="by-score-summary" class="step-chart-summary"></div></section>
-            <section class="card"><h3>Puntuación y ayuda concedida</h3><div id="by-scatter" class="competition-chart"></div></section>
-          </div>
-          <div class="step-history-chart-column">
-            <section class="card"><h3>Ayuda concedida por año</h3><div id="by-year" class="bar-chart"></div></section>
-            <section class="card"><h3>Resultados de la selección</h3><div id="by-outcome" class="bar-chart"></div></section>
-          </div>
+          <section class="card"><h3>Distribución de puntuaciones</h3><div id="by-score" class="competition-chart"></div><div id="by-score-summary" class="step-chart-summary"></div></section>
+          <section class="card"><h3>Puntuación y ayuda concedida</h3><div id="by-scatter" class="competition-chart"></div></section>
+          <section class="card"><h3>Ayuda concedida por año</h3><div id="by-year" class="bar-chart"></div></section>
+          <section class="card"><h3>Resultados de la selección</h3><div id="by-outcome" class="bar-chart"></div></section>
         </div>
         <section class="history-comparisons">
           <article class="card"><div class="panel-heading"><h2>Mapa de calor de puntuaciones</h2></div><div id="by-heat" class="table-scroll"></div></article>

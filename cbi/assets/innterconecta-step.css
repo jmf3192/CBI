@@ -10,16 +10,17 @@
 #edition-tabs > button { max-width: 100%; white-space: normal; }
 .step-history-charts {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
-  align-items: start;
   margin-bottom: 20px;
 }
-.step-history-chart-column { display: grid; gap: 20px; min-width: 0; }
-.step-history-chart-column > .card { min-width: 0; margin: 0; }
+.step-history-charts > .card { min-width: 0; margin: 0; }
 @media (max-width: 820px) {
   .step-history-charts { grid-template-columns: minmax(0, 1fr); }
 }
+.step-draft { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; margin-top: 12px; font-size: .75rem; color: var(--muted); }
+.step-draft > button { border: 0; padding: 2px 0; color: inherit; background: transparent; font: inherit; text-decoration: underline; }
+.step-draft > button:disabled { opacity: .55; cursor: default; }
 #eligibility-count { grid-column: 1/-1; margin-top: 0; }
 #assessment-meter { background: var(--blue); }
 .step-chart { display: block; width: 100%; height: auto; }

@@ -1,8 +1,9 @@
+import { CBI } from './cbi-supabase.js?v=20261210-10';
 import { boe, sources, eligibilityHelp, scoringParts, historicalTopics } from './innterconecta-step-help.js?v=20261209-8';
 import { assess, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261209-1';
 
 import { histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261209-9';
-import { editionParticipation, editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261210-7';
+import { editionParticipation, editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261210-10';
 import { projectDetails } from './innterconecta-step-project-details.js?v=20261209-5';
 
 const get = (id) => document.getElementById(id);
@@ -63,7 +64,7 @@ function bindTabs() {
       if (tab.parentElement.classList.contains('tabs')) {
         const isSimulation = tab.id === 'tab-solicitud';
         document.body.dataset.view = isSimulation ? 'simulation' : 'history';
-        get('page-title').textContent = isSimulation ? 'Simulador de solicitud INNTERCONECTA STEP' : 'INNTERCONECTA · Data room';
+        get('page-title').textContent = isSimulation ? 'Simulador de solicitud INNTERCONECTA STEP 2026' : 'INNTERCONECTA · Data room';
       }
       if (focus) tab.focus();
     };
@@ -107,6 +108,13 @@ const manualRequirements = [
   ['documentation', 'Documentación y condiciones de las beneficiarias'],
 ];
 const manualStatus = new Map();
+const manualChoices = new Map();
+
+function pressChoice(group, value) {
+  for (const button of group.children) {
+    button.setAttribute('aria-pressed', String(button.dataset.value === value));
+  }
+}
 
 function partnerRow(index) {
   const label = 'Empresa ' + (index + 1);
@@ -120,14 +128,15 @@ function partnerRow(index) {
   controls.className = 'step-choices step-activity';
   controls.setAttribute('role', 'group');
   controls.setAttribute('aria-label', 'Actividad de ' + label.toLowerCase());
-  const partner = { company, budget, size, region, activity: '' };
+  const partner = { company, budget, size, region, controls, activity: '' };
   for (const [activity, caption] of [['industrial', 'Investigación industrial'], ['experimental', 'Desarrollo experimental']]) {
     const button = make('button', caption);
     button.type = 'button';
+    button.dataset.value = activity;
     button.setAttribute('aria-pressed', 'false');
     button.addEventListener('click', () => {
       partner.activity = activity;
-      for (const choice of controls.children) choice.setAttribute('aria-pressed', String(choice === button));
+      pressChoice(controls, activity);
       updateAssessment();
     });
     controls.append(button);
@@ -222,13 +231,15 @@ function setupManualRequirements() {
     actions.className = 'step-choices';
     actions.setAttribute('role', 'group');
     actions.setAttribute('aria-label', title);
+    manualChoices.set(key, actions);
     for (const [label, value] of [['Cumple', true], ['Pendiente', null]]) {
       const button = make('button', label);
       button.type = 'button';
+      button.dataset.value = String(value);
       button.setAttribute('aria-pressed', String(value === null));
       button.addEventListener('click', () => {
         manualStatus.set(key, value);
-        for (const control of actions.children) control.setAttribute('aria-pressed', String(control === button));
+        pressChoice(actions, String(value));
         updateAssessment();
       });
       actions.append(button);
@@ -310,12 +321,16 @@ function collectScores() {
   });
 }
 
-function updateAssessment() {
-  const partners = partnerData();
+function updateResearchLimit(partners) {
   const research = get('research');
   research.max = String(Math.min(4000000, partners.reduce((sum, p) => sum + p.industrial + p.experimental, 0)));
   research.disabled = research.max === '0';
-  updateBudgetBar(research, get('research-value'));
+}
+
+function updateAssessment() {
+  const partners = partnerData();
+  updateResearchLimit(partners);
+  updateBudgetBar(get('research'), get('research-value'));
   const model = assess({
     partners,
     research: get('research').valueAsNumber,
@@ -451,18 +466,29 @@ function renderForecastCharts() {
   if(Number.isFinite(own)&&aid>0&&aid<=state.assessment?.maxAid)points.push({score:own,aid,name:'Nuestro proyecto',color:'green'});
   scatter(get('forecast-scatter'),points);
 }
+function renderCompetitors() {
+  const status = get('manual-error');
+  get('manual-competitor-list').replaceChildren(...state.manual.map((competitor, index) => {
+    const item = make('div');
+    item.className = 'step-competitor';
+    const remove = make('button', 'Quitar');
+    remove.type = 'button';
+    remove.setAttribute('aria-label', 'Quitar ' + competitor.name);
+    remove.addEventListener('click', () => {
+      state.manual.splice(index, 1);
+      status.textContent = '';
+      renderCompetitors();
+      updateForecast();
+      get('manual-name').focus();
+    });
+    item.append(make('span', competitor.name + ' · ' + show(competitor.score) + ' puntos · ' + show(competitor.aid, eur)), remove);
+    return item;
+  }));
+}
+
 function bindCompetitors() {
-  const form=get('manual-competitor-form'), list=get('manual-competitor-list'), status=get('manual-error');
-  const render=()=>{
-    list.replaceChildren(...state.manual.map((r,i)=>{
-      const item=make('div');item.className='step-competitor';
-      const remove=make('button','Quitar');remove.type='button';
-      remove.setAttribute('aria-label','Quitar '+r.name);
-      remove.addEventListener('click',()=>{state.manual.splice(i,1);status.textContent='';render();updateForecast();get('manual-name').focus();});
-      item.append(make('span',r.name+' · '+show(r.score)+' puntos · '+show(r.aid,eur)),remove);
-      return item;
-    }));
-  };
+  const form = get('manual-competitor-form');
+  const status = get('manual-error');
   form.addEventListener('submit',(e)=>{
     e.preventDefault();
     const name=get('manual-name').value.trim(),score=get('manual-score').valueAsNumber,aid=get('manual-aid').valueAsNumber;
@@ -473,7 +499,116 @@ function bindCompetitors() {
       status.textContent='Amplía el número de expedientes previsto.';return;
     }
     state.manual.push({name,score,aid});
-    form.reset();status.textContent='Competidora añadida.';render();updateForecast();
+    form.reset();status.textContent='Competidora añadida.';renderCompetitors();updateForecast();
+  });
+}
+
+const draftFields = ['scope', 'own-requested', 'credits', 'demand'];
+const scoreSliders = () => selfEvaluation.flatMap(({ controls }) => controls.map(({ slider }) => slider));
+
+function captureSimulation() {
+  return {
+    version: 1,
+    inputs: Object.fromEntries(draftFields.map(id => [id, get(id).value])),
+    research: get('research').value,
+    partners: state.partners.slice(0, Number(get('partner-count').value)).map(partner => ({
+      size: partner.size.value, region: partner.region.value, activity: partner.activity, budget: partner.slider.value,
+    })),
+    checks: manualRequirements.filter(([key]) => manualStatus.get(key) === true).map(([key]) => key),
+    scores: Object.fromEntries(scoreSliders().map(slider => [
+      slider.id, slider.dataset.rated === 'true' ? slider.value : null,
+    ])),
+    competitors: state.manual.map(competitor => ({ ...competitor })),
+  };
+}
+
+function restoreSimulation(draft) {
+  const count = String(draft?.partners?.length);
+  if (draft?.version !== 1 || !Array.isArray(draft.partners) ||
+      ![...get('partner-count').options].some(option => option.value === count) ||
+      !Array.isArray(draft.checks) || !Array.isArray(draft.competitors) || !draft.inputs || !draft.scores ||
+      !draft.partners.every(partner => partner && typeof partner === 'object') ||
+      !draft.competitors.every(competitor => typeof competitor?.name === 'string' &&
+        Number.isFinite(competitor.score) && competitor.score >= 0 && competitor.score <= 100 &&
+        Number.isFinite(competitor.aid) && competitor.aid > 0)) {
+    throw new Error('Simulación incompatible');
+  }
+
+  get('partner-count').value = count;
+  state.partners.length = 0;
+  renderPartners();
+  draft.partners.forEach((saved, index) => {
+    const partner = state.partners[index];
+    partner.size.value = saved.size;
+    partner.region.value = saved.region;
+    partner.slider.value = saved.budget;
+    partner.activity = ['industrial', 'experimental'].includes(saved.activity) ? saved.activity : '';
+    pressChoice(partner.controls, partner.activity);
+  });
+  for (const id of draftFields) get(id).value = draft.inputs[id] ?? '';
+  for (const [key, controls] of manualChoices) {
+    const value = draft.checks.includes(key) ? true : null;
+    manualStatus.set(key, value);
+    pressChoice(controls, String(value));
+  }
+  for (const slider of scoreSliders()) {
+    const score = draft.scores[slider.id];
+    slider.value = score ?? '0';
+    slider.dataset.rated = String(score != null);
+  }
+  state.manual = draft.competitors;
+  get('manual-competitor-form').reset();
+  get('manual-error').textContent = '';
+  renderCompetitors();
+  updateResearchLimit(partnerData());
+  get('research').value = draft.research ?? '0';
+  updateAssessment();
+}
+
+function bindSimulationDraft(callId) {
+  const save = get('draft-save');
+  const loadDraft = get('draft-load');
+  const status = get('draft-status');
+  const path = '/rest/v1/step_simulation_drafts';
+  save.disabled = loadDraft.disabled = false;
+  async function run(operation, failure) {
+    save.disabled = loadDraft.disabled = true;
+    status.textContent = '';
+    try {
+      const session = await CBI.getSession();
+      if (!session?.user?.id) {
+        status.textContent = 'Inicia sesión.';
+        return;
+      }
+      await operation(session, session.user.id);
+    } catch {
+      status.textContent = failure;
+    } finally {
+      save.disabled = loadDraft.disabled = false;
+    }
+  }
+
+  save.addEventListener('click', () => {
+    const payload = captureSimulation();
+    run(async (session, owner) => {
+      const rows = await CBI.request(path + '?on_conflict=owner_user_id,call_id&select=call_id', {
+        method: 'POST', session,
+        headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+        body: { owner_user_id: owner, call_id: callId, payload },
+      });
+      if (!rows?.length) throw new Error('Guardado sin confirmar');
+      status.textContent = 'Guardada.';
+    }, 'Error al guardar.');
+  });
+  loadDraft.addEventListener('click', () => {
+    run(async (session, owner) => {
+      const filter = new URLSearchParams({
+        select: 'payload', owner_user_id: 'eq.' + owner, call_id: 'eq.' + callId, limit: '1',
+      });
+      const [saved] = await CBI.request(path + '?' + filter, { session });
+      if (saved) restoreSimulation(saved.payload);
+      status.textContent = saved ? 'Cargada.' : 'Sin simulación guardada.';
+    }, 'Error al cargar.');
   });
 }
 
@@ -876,7 +1011,7 @@ function showEditionView(panelId) {
 async function load() {
   const files = [
     'proyectos.csv','socios.csv','pares_ccaa.csv','cobertura.csv?v=20261210-2','resultados_step_2025.csv?v=20261210-2',
-    'escenario_2027.csv','resultados_historicos_adicionales.csv?v=20261210-1',
+    'escenario_2026.csv','resultados_historicos_adicionales.csv?v=20261210-1',
     'fichas_resoluciones.csv?v=20261210-3','entidades_resoluciones.csv?v=20261210-3','anualidades_resoluciones.csv?v=20261210-3',
   ];
   const fetched = await Promise.allSettled(files.map(read));
@@ -933,7 +1068,7 @@ async function load() {
   options('outcome',state.rows.map((r) => r.resultado));
   const labels = [
     'Proyectos CSV','Entidades CSV','Pares de CCAA CSV','Cobertura CSV','Resolución final STEP 2025 CSV',
-    'Escenario 2027 CSV','Resoluciones complementarias CSV','Fichas por expediente CSV','Entidades de las resoluciones CSV','Importes por anualidad CSV',
+    'Escenario 2026 CSV','Resoluciones complementarias CSV','Fichas por expediente CSV','Entidades de las resoluciones CSV','Importes por anualidad CSV',
   ];
   fetched.forEach((r,i) => addDownload(files[i].split('?')[0],labels[i],r.value));
   for (const id of ['program','year','history-topic','region','outcome','search','order']) {
@@ -943,7 +1078,7 @@ async function load() {
   get('next').onclick = () => {state.page++;renderHistory();};
   get('innterconecta-topic').addEventListener('change', renderInnterconectaTopics);
   renderInnterconectaTopics();
-  const assumptions = scenario?.rows.find((r) => r.ejercicio === '2027');
+  const assumptions = scenario?.rows.find((r) => r.ejercicio === '2026');
   if (assumptions?.credito_eur) get('credits').value = assumptions.credito_eur;
   const scored = state.results.filter((r) => Number.isFinite(num(r.puntos))).length;
   get('demand').value = assumptions?.solicitudes_previstas || scored || '';
@@ -1132,13 +1267,18 @@ for (const id of ['tab-innterconecta-topics', 'tab-cdti']) {
   const button = get(id);
   button.addEventListener('click', () => showEditionView(button.getAttribute('aria-controls')));
 }
-if (document.body.dataset.cbiAccess === 'granted') {
+async function startApplication(access) {
   setupApplication();
-  load();
+  await load();
+  const call = access?.call ?? (await CBI.requireCallAccess({ code: document.body.dataset.cbiAccessCode }))?.call;
+  if (call) bindSimulationDraft(call.id);
+}
+
+if (document.body.dataset.cbiAccess === 'granted') {
+  startApplication();
 } else {
-  document.addEventListener('cbi:access-granted', () => {
-    setupApplication();
-    load();
+  document.addEventListener('cbi:access-granted', (event) => {
+    startApplication(event.detail);
     if (get('tab-cdti').getAttribute('aria-pressed') === 'true') loadCdti();
   }, { once: true });
 }

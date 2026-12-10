@@ -25,10 +25,6 @@ export const editionParticipation = [
   {
     year: '2025', submitted: 318, approved: 100,
   },
-  {
-    year: '2026',
-    note: 'Pendiente de resolución.',
-  },
 ];
 
 const oldScores = [
