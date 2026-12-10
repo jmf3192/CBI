@@ -26,11 +26,14 @@ export function collaborationMap(target, entries) {
   });
   if (!links.length) {
     empty(target);
-    return false;
+    return;
   }
 
   const svg = chart(target, 'Mapa de colaboración entre comunidades autónomas', 540, 500);
   svg.classList.add('step-collaboration-map');
+  svg.setAttribute('aria-describedby', 'step-collaboration-map-source');
+  svg.append(element('desc', { id: 'step-collaboration-map-source' },
+    'Cartografía del Instituto Geográfico Nacional, distribuida por geoBoundaries y simplificada para este mapa. Licencia CC BY 4.0. https://www.geoboundaries.org/api/current/gbOpen/ESP/ADM1/'));
   svg.append(element('rect', { x: 23, y: 404, width: 162, height: 89, rx: 5, class: 'step-collaboration-inset' }));
   for (const d of collaborationOutlines) svg.append(element('path', { d, class: 'step-collaboration-shape' }));
 
@@ -55,7 +58,6 @@ export function collaborationMap(target, entries) {
       element('text', { x: x + 7, y: y - 7, class: 'step-collaboration-label' }, label),
     );
   }
-  return true;
 }
 
 export function histogram(target, scores, marks = [], { PAIP = false, series = [] } = {}) {

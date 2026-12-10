@@ -2,7 +2,7 @@ import { CBI } from './cbi-supabase.js?v=20261210-10';
 import { boe, sources, eligibilityHelp, scoringParts, historicalTopics } from './innterconecta-step-help.js?v=20261209-8';
 import { assess, allocateRequestedAid, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261210-23';
 
-import { collaborationMap, histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261210-24';
+import { collaborationMap, histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261210-25';
 import { editionParticipation, editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261210-11';
 import { projectDetails } from './innterconecta-step-project-details.js?v=20261209-5';
 
@@ -18,7 +18,7 @@ const fmt = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
 const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 });
 const show = (number, formatter = fmt) => Number.isFinite(number) ? formatter.format(number) : '—';
 const root = '../data/innterconecta-step/';
-const state = { partners: [], rows: [], members: new Map(), annualAmounts: new Map(), pairs: [], results: [], page: 0, manual: [], assessment: null, estimate: null };
+const state = { partners: [], rows: [], members: new Map(), annualAmounts: new Map(), results: [], page: 0, manual: [], assessment: null, estimate: null };
 
 function cellRow(values) {
   const tr = make('tr');
@@ -928,6 +928,14 @@ function renderComparisons(rows) {
   });
   get('by-composition').replaceChildren(...(composition.length ? composition : [make('p','Sin datos para la selección.')]));
 }
+function collaborationByRegion(awards) {
+  const pairs = awards.flatMap(row => {
+    const regions = [...new Set(publishedRegions(row).map(region => region === 'Región de Murcia' ? 'Murcia' : region))].sort();
+    return regions.flatMap((first, index) => regions.slice(index + 1).map(second => first + ' · ' + second));
+  });
+  return tally(pairs).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'));
+}
+
 function renderHistory() {
   const rows = selectedRows();
   get('open-edition-rules').hidden = !editionRules[get('year').value];
@@ -958,11 +966,9 @@ function renderHistory() {
     button.setAttribute('aria-pressed', !get('historical-results').hidden && button.dataset.year === get('year').value);
   }
   bars('by-region',tally(awards.flatMap(publishedRegions)).sort((a,b) => b[1]-a[1]));
-  const ids = new Set(awards.map((r) => r.id_proyecto));
-  const collaboration = tally(state.pairs.filter(row => ids.has(row.id_proyecto))
-    .map(row => row.ccaa_1 + ' · ' + row.ccaa_2)).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const collaboration = collaborationByRegion(awards);
   bars('by-pair', collaboration);
-  get('collaboration-map-caption').hidden = !collaborationMap(get('by-pair-map'), collaboration);
+  collaborationMap(get('by-pair-map'), collaboration);
   const pages = Math.max(1,Math.ceil(rows.length / 20));
   state.page = Math.max(0,Math.min(pages-1,state.page));
   get('cases').replaceChildren(...rows.slice(state.page * 20, (state.page + 1) * 20).map(historicalCaseRow));
@@ -1081,7 +1087,6 @@ async function load() {
   const files = [
     ['proyectos.csv', 'proyectos'],
     ['socios.csv', 'entidades'],
-    ['pares_ccaa.csv', 'colaboración entre comunidades'],
     ['resultados_step_2025.csv?v=20261210-2', 'resultados STEP 2025'],
     ['escenario_2026.csv', 'escenario 2026'],
     ['resultados_historicos_adicionales.csv?v=20261210-1', 'resoluciones complementarias'],
@@ -1090,11 +1095,10 @@ async function load() {
     ['anualidades_resoluciones.csv?v=20261210-3', 'importes por anualidad'],
   ];
   const fetched = await Promise.allSettled(files.map(([path]) => read(path)));
-  const [projects, members, pairs, results, scenario, additionalResults, documentaryFacts, documentaryMembers, annualAmounts] =
+  const [projects, members, results, scenario, additionalResults, documentaryFacts, documentaryMembers, annualAmounts] =
     fetched.map(result => result.status === 'fulfilled' ? result.value : null);
   const awards = (projects?.rows || []).map((r) => ({...r,id_proyecto:r.id_proyecto || r.expediente}));
   state.results = results?.rows || [];
-  state.pairs = pairs?.rows || [];
   for (const member of [...(members?.rows || []), ...(documentaryMembers?.rows || [])]) {
     if (!state.members.has(member.id_proyecto)) state.members.set(member.id_proyecto,[]);
     state.members.get(member.id_proyecto).push(member);

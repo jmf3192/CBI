@@ -10,9 +10,7 @@
 .step-territorial > .card { min-width: 0; margin: 0; }
 .step-collaboration-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
 .step-collaboration-grid > * { min-width: 0; }
-.step-collaboration-figure { margin: 0; }
-.step-collaboration-figure figcaption { margin-top: 5px; }
-.step-collaboration-figure figcaption small { display: block; opacity: .8; }
+#by-pair { max-height: 440px; overflow-y: auto; }
 .step-collaboration-map { max-height: 440px; }
 .step-collaboration-shape { fill: #eef3f8; stroke: #b6c8d7; stroke-width: 1.15; fill-rule: evenodd; }
 .step-collaboration-inset { fill: none; stroke: #c7d5e0; stroke-dasharray: 4 3; }
@@ -61,22 +59,20 @@
 .step-volume-track i.submitted,.step-key.submitted { background: #b6c8dc; }
 #step-prob-ring { background: radial-gradient(circle at center,#fff 0 58%,transparent 59%), conic-gradient(#39846a var(--step-probability,0%),#eef2f5 0); }
 #step-prob-ring strong { position: relative; }
+.step-rank-card { display: flex; flex-direction: column; justify-content: center; }
 .step-rank-card > p { margin: 0; }
-.step-rank-card .rank-value { margin: 5px 0 8px; line-height: 1.1; font-size: 30px; }
-.step-rank-scale {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
-  gap: 8px; color: var(--muted); font-size: .72rem;
-}
-.step-rank-track { position: relative; height: 4px; background: var(--line); border-radius: 4px; }
+.step-rank-summary { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
+.step-rank-card .rank-value { margin: 5px 0; line-height: 1.1; font-size: 30px; }
+.step-rank-range { color: var(--muted); font-size: .75rem; }
+.step-rank-scale { margin-top: 9px; }
+.step-rank-track { display: block; position: relative; height: 30px; background: #e8eff5; border-radius: 6px; }
 .step-rank-track::before {
-  content: ""; position: absolute; top: 50%; left: var(--rank-start, 0%);
-  right: calc(100% - var(--rank-end, 0%)); height: 8px; border-radius: 4px;
-  background: #6991b5; transform: translateY(-50%);
+  content: ""; position: absolute; inset: 0 calc(100% - var(--rank-end, 0%)) 0 var(--rank-start, 0%);
+  border-radius: 6px; background: #6991b5;
 }
-.step-rank-range { grid-column: 1 / -1; line-height: 1.25; }
 .step-rank-track::after {
   content: ""; position: absolute; top: 50%; left: var(--rank-position, 0%);
-  width: 10px; height: 10px; border-radius: 50%; background: var(--navy);
+  width: 5px; height: 36px; border: 1px solid white; border-radius: 4px; background: var(--navy);
   transform: translate(-50%, -50%);
 }
 
