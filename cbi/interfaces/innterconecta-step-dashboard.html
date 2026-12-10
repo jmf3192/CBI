@@ -7,9 +7,9 @@
   <link rel="icon" href="../../assets/favicon-conasoc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/cbi-page-guard.css">
   <link rel="stylesheet" href="../assets/paid-aragon-dashboard.css?v=20261123-3">
-  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261210-7">
+  <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261210-8">
   <script defer src="../assets/cbi-data-workspace.js?v=20261110"></script>
-  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261210-7"></script>
+  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261210-8"></script>
   <script type="module" src="../assets/cbi-page-guard.js?v=20261110"></script>
 </head>
 <body data-cbi-protected data-cbi-access-code="INNTERCONECTA-STEP">
@@ -35,9 +35,11 @@
         <a class="source-button" href="https://www.cdti.es/sites/default/files/2026-11/1.convocatoria_cdti-step_2026_v08_vade_fdotr.pdf">Resolución y anexos</a>
       </div>
     </div>
-    <div class="tabs" role="tablist" aria-label="Área de trabajo">
+    <div class="tabs step-main-tabs" role="tablist" aria-label="Área de trabajo">
       <button type="button" id="tab-solicitud" role="tab" aria-selected="true" aria-controls="solicitud">Configurar solicitud 2027</button>
-      <button type="button" id="tab-historico" role="tab" aria-selected="false" aria-controls="historicos" tabindex="-1">Históricos</button>
+      <button type="button" id="tab-expedientes" role="tab" aria-selected="false" aria-controls="historicos" tabindex="-1">Expedientes</button>
+      <button type="button" id="tab-innterconecta-topics" role="tab" aria-selected="false" aria-controls="innterconecta-topics" tabindex="-1">Drones y mantenimiento ferroviario</button>
+      <button type="button" id="tab-cdti" role="tab" aria-selected="false" aria-controls="cdti-aprobados" tabindex="-1">Aprobados CDTI</button>
     </div>
     <section id="solicitud" class="step-panel" role="tabpanel" aria-labelledby="tab-solicitud">
       <div class="request-layout">
@@ -174,13 +176,7 @@
         </aside>
       </div>
     </section>
-    <section id="historicos" class="step-panel" role="tabpanel" aria-labelledby="tab-historico" hidden>
-      <div class="input-tabs step-history-tabs" role="tablist" aria-label="Vistas del histórico">
-        <button type="button" id="tab-expedientes" role="tab" aria-selected="true" aria-controls="historical-projects">Expedientes</button>
-        <button type="button" id="tab-innterconecta-topics" role="tab" aria-selected="false" aria-controls="innterconecta-topics" tabindex="-1">Drones y mantenimiento ferroviario</button>
-        <button type="button" id="tab-cdti" role="tab" aria-selected="false" aria-controls="cdti-aprobados" tabindex="-1">Aprobados CDTI</button>
-      </div>
-      <div id="historical-projects" role="tabpanel" aria-labelledby="tab-expedientes">
+    <section id="historicos" class="step-panel" role="tabpanel" aria-labelledby="tab-expedientes" hidden>
       <div class="history-intro">
         <h2>Histórico desde 2011</h2>
         <button type="button" class="source-button" id="open-edition-rules" hidden>Ver criterios y temáticas</button>
@@ -239,48 +235,47 @@
         <summary>Descargar datos</summary>
         <div class="download-links" id="downloads"></div>
       </details>
+    </section>
+    <section id="innterconecta-topics" class="step-cdti-panel" role="tabpanel" aria-labelledby="tab-innterconecta-topics" hidden>
+      <div class="history-intro"><h2>Drones y mantenimiento ferroviario en INNTERCONECTA</h2></div>
+      <div class="card filters step-cdti-filters">
+        <label>Etiqueta<select id="innterconecta-topic"><option value="">Todas</option><option value="uav">Drones UAV</option><option value="rail">Mantenimiento ferroviario</option><option value="both">Ambas etiquetas</option></select></label>
       </div>
-      <section id="innterconecta-topics" class="step-cdti-panel" role="tabpanel" aria-labelledby="tab-innterconecta-topics" hidden>
-        <div class="history-intro"><h2>Drones y mantenimiento ferroviario en INNTERCONECTA</h2></div>
-        <div class="card filters step-cdti-filters">
-          <label>Etiqueta<select id="innterconecta-topic"><option value="">Todas</option><option value="uav">Drones UAV</option><option value="rail">Mantenimiento ferroviario</option><option value="both">Ambas etiquetas</option></select></label>
-        </div>
-        <p class="muted small" id="innterconecta-topic-status" role="status">Cargando expedientes…</p>
-        <div class="card table-scroll">
-          <table class="step-table history-table" aria-label="Expedientes de drones y mantenimiento ferroviario de INNTERCONECTA">
-            <thead><tr><th scope="col">Edición</th><th scope="col">Expediente y proyecto</th><th scope="col">Representante</th><th scope="col">CCAA</th><th scope="col">Resultado</th><th scope="col">Puntos</th><th scope="col">Subvención</th><th scope="col">Ficha</th></tr></thead>
-            <tbody id="innterconecta-topic-cases"></tbody>
+      <p class="muted small" id="innterconecta-topic-status" role="status">Cargando expedientes…</p>
+      <div class="card table-scroll">
+        <table class="step-table history-table" aria-label="Expedientes de drones y mantenimiento ferroviario de INNTERCONECTA">
+          <thead><tr><th scope="col">Edición</th><th scope="col">Expediente y proyecto</th><th scope="col">Representante</th><th scope="col">CCAA</th><th scope="col">Resultado</th><th scope="col">Puntos</th><th scope="col">Subvención</th><th scope="col">Ficha</th></tr></thead>
+          <tbody id="innterconecta-topic-cases"></tbody>
+        </table>
+      </div>
+    </section>
+    <section id="cdti-aprobados" class="step-cdti-panel" role="tabpanel" aria-labelledby="tab-cdti" hidden>
+      <div class="history-intro">
+        <h2>Drones, aviación autónoma y mantenimiento ferroviario</h2>
+      </div>
+      <div class="card filters step-cdti-filters">
+        <label>Etiqueta<select id="cdti-topic"><option value="">Todas</option><option value="rail">Mantenimiento ferroviario</option><option value="uav">Drones UAV</option><option value="both">Ambas etiquetas</option></select></label>
+        <label>Año de aprobación<select id="cdti-year"><option value="">Todos</option></select></label>
+        <label>Instrumento<select id="cdti-instrument"><option value="">Todos</option></select></label>
+        <label>Buscar<input type="search" id="cdti-search" placeholder="Proyecto, empresa o localidad"></label>
+      </div>
+      <p class="muted small" id="cdti-status" role="status">Cargando proyectos aprobados…</p>
+      <div class="card">
+        <div class="table-scroll">
+          <table class="step-table history-table cdti-project-table" aria-label="Proyectos aprobados por el CDTI">
+            <thead><tr><th scope="col">Proyecto y tema</th><th scope="col">Aprobación</th><th scope="col">Beneficiarios y CCAA</th><th scope="col">Instrumento</th><th scope="col">Presupuesto</th><th scope="col">Aportación CDTI</th><th scope="col">Ficha</th></tr></thead>
+            <tbody id="cdti-rows"></tbody>
           </table>
         </div>
-      </section>
-      <section id="cdti-aprobados" class="step-cdti-panel" role="tabpanel" aria-labelledby="tab-cdti" hidden>
-        <div class="history-intro">
-          <h2>Drones, aviación autónoma y mantenimiento ferroviario</h2>
+        <div class="pagination" id="cdti-pagination" hidden>
+          <button type="button" id="cdti-prev">Anterior</button><span id="cdti-page"></span><button type="button" id="cdti-next">Siguiente</button>
         </div>
-        <div class="card filters step-cdti-filters">
-          <label>Etiqueta<select id="cdti-topic"><option value="">Todas</option><option value="rail">Mantenimiento ferroviario</option><option value="uav">Drones UAV</option><option value="both">Ambas etiquetas</option></select></label>
-          <label>Año de aprobación<select id="cdti-year"><option value="">Todos</option></select></label>
-          <label>Instrumento<select id="cdti-instrument"><option value="">Todos</option></select></label>
-          <label>Buscar<input type="search" id="cdti-search" placeholder="Proyecto, empresa o localidad"></label>
-        </div>
-        <p class="muted small" id="cdti-status" role="status">Cargando proyectos aprobados…</p>
-        <div class="card">
-          <div class="table-scroll">
-            <table class="step-table history-table cdti-project-table" aria-label="Proyectos aprobados por el CDTI">
-              <thead><tr><th scope="col">Proyecto y tema</th><th scope="col">Aprobación</th><th scope="col">Beneficiarios y CCAA</th><th scope="col">Instrumento</th><th scope="col">Presupuesto</th><th scope="col">Aportación CDTI</th><th scope="col">Ficha</th></tr></thead>
-              <tbody id="cdti-rows"></tbody>
-            </table>
-          </div>
-          <div class="pagination" id="cdti-pagination" hidden>
-            <button type="button" id="cdti-prev">Anterior</button><span id="cdti-page"></span><button type="button" id="cdti-next">Siguiente</button>
-          </div>
-        </div>
-        <details class="card coverage">
-          <summary>Descargar datos</summary>
-          <a href="../data/innterconecta-step/cdti-movilidad.csv" download>Descargar selección en CSV</a>
-          <a href="../data/innterconecta-step/cdti-movilidad-entidades.csv" download>Descargar desglose por beneficiario</a>
-        </details>
-      </section>
+      </div>
+      <details class="card coverage">
+        <summary>Descargar datos</summary>
+        <a href="../data/innterconecta-step/cdti-movilidad.csv" download>Descargar selección en CSV</a>
+        <a href="../data/innterconecta-step/cdti-movilidad-entidades.csv" download>Descargar desglose por beneficiario</a>
+      </details>
     </section>
   </main>
   <dialog id="help-dialog" aria-labelledby="help-title">

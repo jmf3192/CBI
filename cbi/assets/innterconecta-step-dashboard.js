@@ -61,8 +61,9 @@ function bindTabs() {
         get(item.getAttribute('aria-controls')).hidden = item !== tab;
       }
       if (tab.parentElement.classList.contains('tabs')) {
-        document.body.dataset.view = tab.id === 'tab-solicitud' ? 'simulation' : 'history';
-        get('page-title').textContent = tab.id === 'tab-historico' ? 'INNTERCONECTA · Data room' : 'Simulador de solicitud INNTERCONECTA STEP';
+        const isSimulation = tab.id === 'tab-solicitud';
+        document.body.dataset.view = isSimulation ? 'simulation' : 'history';
+        get('page-title').textContent = isSimulation ? 'Simulador de solicitud INNTERCONECTA STEP' : 'INNTERCONECTA · Data room';
       }
       if (tab.id === 'tab-cdti') loadCdti();
       if (focus) tab.focus();
