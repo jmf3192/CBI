@@ -6,9 +6,6 @@
 .step-table .case-code { color: var(--muted); font-size: .75rem; display: block; margin-bottom: 3px; }
 #historicos .bar-row { grid-template-columns: minmax(90px,1.2fr) minmax(45px,2fr) minmax(22px,auto); }
 #historicos .history-comparisons { margin-top: 20px; }
-.step-tab-subtitle { display: block; font-size: .88em; font-weight: 400; }
-#edition-tabs { flex-wrap: wrap; }
-#edition-tabs > button { max-width: 100%; white-space: normal; }
 .step-history-charts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
