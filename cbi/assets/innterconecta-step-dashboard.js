@@ -1016,21 +1016,12 @@ function openCase(r) {
 async function read(file) {
   const response = await fetch(root + file);
   if (!response.ok) throw Error('No se pudo cargar ' + file);
-  const text = await response.text();
-  return { rows:window.CBIData.parse(text,',').records,text };
+  return { rows: window.CBIData.parse(await response.text(), ',').records };
 }
 function options(id, values, reverse = false) {
   const unique = [...new Set(values.filter(Boolean))].sort((a,b) => a.localeCompare(b,'es'));
   if (reverse) unique.reverse();
   for (const value of unique) get(id).add(new Option(value,value));
-}
-function addDownload(file,label,data) {
-  if (!data) return;
-  const url = URL.createObjectURL(new Blob([data.text],{type:'text/csv;charset=utf-8'}));
-  const a = make('a',label);
-  a.href = url;
-  a.download = file;
-  get('downloads').append(a);
 }
 function showEditionView(panelId) {
   get('historical-results').hidden = panelId !== 'historical-results';
@@ -1051,12 +1042,19 @@ function showEditionView(panelId) {
 
 async function load() {
   const files = [
-    'proyectos.csv','socios.csv','pares_ccaa.csv','cobertura.csv?v=20261210-2','resultados_step_2025.csv?v=20261210-2',
-    'escenario_2026.csv','resultados_historicos_adicionales.csv?v=20261210-1',
-    'fichas_resoluciones.csv?v=20261210-3','entidades_resoluciones.csv?v=20261210-3','anualidades_resoluciones.csv?v=20261210-3',
+    ['proyectos.csv', 'proyectos'],
+    ['socios.csv', 'entidades'],
+    ['pares_ccaa.csv', 'colaboración entre comunidades'],
+    ['resultados_step_2025.csv?v=20261210-2', 'resultados STEP 2025'],
+    ['escenario_2026.csv', 'escenario 2026'],
+    ['resultados_historicos_adicionales.csv?v=20261210-1', 'resoluciones complementarias'],
+    ['fichas_resoluciones.csv?v=20261210-3', 'fichas por expediente'],
+    ['entidades_resoluciones.csv?v=20261210-3', 'entidades de las resoluciones'],
+    ['anualidades_resoluciones.csv?v=20261210-3', 'importes por anualidad'],
   ];
-  const fetched = await Promise.allSettled(files.map(read));
-  const [projects, members, pairs, , results, scenario, additionalResults, documentaryFacts, documentaryMembers, annualAmounts] = fetched.map((r) => r.status === 'fulfilled' ? r.value : null);
+  const fetched = await Promise.allSettled(files.map(([path]) => read(path)));
+  const [projects, members, pairs, results, scenario, additionalResults, documentaryFacts, documentaryMembers, annualAmounts] =
+    fetched.map(result => result.status === 'fulfilled' ? result.value : null);
   const awards = (projects?.rows || []).map((r) => ({...r,id_proyecto:r.id_proyecto || r.expediente}));
   state.results = results?.rows || [];
   state.pairs = pairs?.rows || [];
@@ -1107,11 +1105,6 @@ async function load() {
   }
   options('region',state.rows.flatMap((r) => [...publishedRegions(r),r.ccaa_convocatoria]));
   options('outcome',state.rows.map((r) => r.resultado));
-  const labels = [
-    'Proyectos CSV','Entidades CSV','Pares de CCAA CSV','Cobertura CSV','Resolución final STEP 2025 CSV',
-    'Escenario 2026 CSV','Resoluciones complementarias CSV','Fichas por expediente CSV','Entidades de las resoluciones CSV','Importes por anualidad CSV',
-  ];
-  fetched.forEach((r,i) => addDownload(files[i].split('?')[0],labels[i],r.value));
   for (const id of ['program','year','history-topic','region','outcome','search','order']) {
     get(id).addEventListener(id === 'search' ? 'input' : 'change',() => {state.page=0;renderHistory();});
   }
@@ -1125,7 +1118,7 @@ async function load() {
   get('demand').value = assumptions?.solicitudes_previstas || scored || '';
   updateForecast();
   renderHistory();
-  const missing = fetched.flatMap((r,i) => r.status === 'rejected' ? [labels[i]] : []);
+  const missing = fetched.flatMap((result, index) => result.status === 'rejected' ? [files[index][1]] : []);
   if (missing.length) {
     const notice = make('p','No se pudieron abrir: ' + missing.join(', ') + '.');
     notice.setAttribute('role','status');
