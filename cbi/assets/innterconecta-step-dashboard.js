@@ -1,6 +1,6 @@
 import { CBI } from './cbi-supabase.js?v=20261210-10';
 import { boe, sources, eligibilityHelp, scoringParts, historicalTopics } from './innterconecta-step-help.js?v=20261209-8';
-import { assess, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261210-12';
+import { assess, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261210-13';
 
 import { histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261209-9';
 import { editionParticipation, editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261210-11';

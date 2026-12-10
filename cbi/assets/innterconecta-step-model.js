@@ -51,6 +51,9 @@ function random(seed) {
   };
 }
 
+// Calibrated against the illustrative 62- and 90-point reference scenarios.
+const scoreUncertaintyScale = 5.15;
+
 export function forecast({ credits, demand, scores, grants, manual = [], own = null, repetitions = 350 }) {
   if (!(Number.isFinite(credits) && credits > 0 && Number.isInteger(demand) && demand >= 1 && demand <= 2000)) return null;
   if (!scores.length || !grants.length || scores.some((x) => !Number.isFinite(x) || x < 0 || x > 100) || grants.some((x) => !Number.isFinite(x) || x <= 0)) return null;
@@ -64,7 +67,8 @@ export function forecast({ credits, demand, scores, grants, manual = [], own = n
     // Separate each population's seed so changing demand reuses the same draws.
     const rnd = random(Math.floor(scenarioRandom() * 4294967296));
     const demandFactor = 0.75 + 0.5 * scenarioRandom();
-    const scoreChange = 10 * (scenarioRandom() + scenarioRandom() - 1);
+    const scoreDraw = scenarioRandom() + 0.5 / 4294967296;
+    const scoreChange = scoreUncertaintyScale * Math.log(scoreDraw / (1 - scoreDraw));
     const ownTie = scenarioRandom();
     const competitorCount = Math.max(manual.length, 1, Math.min(2000, Math.round(demand * demandFactor)));
     const pick = (items) => items[Math.floor(rnd() * items.length)];
