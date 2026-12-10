@@ -44,6 +44,26 @@ export function assess({ partners, research, scope, independent, checked, scores
   return { eligibility, total: costed ? total : null, aid, maxAid: aid ? sum(aid) : null, score, scorePass, regions: [...regions] };
 }
 
+export function allocateRequestedAid(amount, maximums) {
+  if (!Number.isFinite(amount) || !maximums?.length ||
+      maximums.some(value => !Number.isFinite(value) || value < 0)) return null;
+
+  const requested = BigInt(Math.round(amount * 100));
+  const limits = maximums.map(value => BigInt(Math.round(value * 100)));
+  const total = limits.reduce((sum, limit) => sum + limit, 0n);
+  if (requested <= 0n || requested > total) return null;
+
+  const shares = limits.map(limit => {
+    const weighted = requested * limit;
+    return { cents: weighted / total, remainder: Number(weighted % total) };
+  });
+  const unallocated = requested - shares.reduce((sum, share) => sum + share.cents, 0n);
+  // Assign any rounding cents to the companies with the largest fractional shares.
+  const roundingOrder = [...shares].sort((a, b) => b.remainder - a.remainder);
+  for (const share of roundingOrder.slice(0, Number(unallocated))) share.cents += 1n;
+  return shares.map(share => Number(share.cents) / 100);
+}
+
 function random(seed) {
   return () => {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;

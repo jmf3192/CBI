@@ -1,6 +1,6 @@
 import { CBI } from './cbi-supabase.js?v=20261210-10';
 import { boe, sources, eligibilityHelp, scoringParts, historicalTopics } from './innterconecta-step-help.js?v=20261209-8';
-import { assess, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261210-13';
+import { assess, allocateRequestedAid, forecast, criteria, territories, minimumPartnerBudget, maximumPartnerBudget } from './innterconecta-step-model.js?v=20261210-21';
 
 import { histogram, scatter, wheel } from './innterconecta-step-charts.js?v=20261209-9';
 import { editionParticipation, editionRules, renderRules, stepGuidance, stepCritical } from './innterconecta-step-rules.js?v=20261210-11';
@@ -407,11 +407,26 @@ function syncRequested() {
     ? [error, 'Máximo teórico: ' + show(max, eur)].filter(Boolean).join(' ')
     : missingAidRequirement();
   if (hint.textContent !== message) hint.textContent = message;
+  renderRequestedAid();
 }
 
 function requestedAid() {
   const input = get('own-requested');
   return !input.disabled && input.validity.valid ? input.valueAsNumber : NaN;
+}
+
+function renderRequestedAid() {
+  const amount = requestedAid();
+  const shares = allocateRequestedAid(amount, state.assessment?.aid);
+  get('own-aid-breakdown').hidden = !shares;
+  get('own-aid-companies').replaceChildren(...(shares || []).map((share, index) => {
+    const row = make('tr');
+    const company = make('th', 'Empresa ' + (index + 1));
+    company.scope = 'row';
+    row.append(company, make('td', eur.format(share)));
+    return row;
+  }));
+  get('own-aid-total').textContent = shares ? eur.format(amount) : '';
 }
 
 function setupApplication() {

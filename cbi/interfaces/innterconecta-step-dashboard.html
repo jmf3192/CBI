@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="../assets/paid-aragon-dashboard.css?v=20261123-3">
   <link rel="stylesheet" href="../assets/innterconecta-step.css?v=20261210-20">
   <script defer src="../assets/cbi-data-workspace.js?v=20261110"></script>
-  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261210-19"></script>
+  <script type="module" src="../assets/innterconecta-step-dashboard.js?v=20261210-21"></script>
   <script type="module" src="../assets/cbi-page-guard.js?v=20261110"></script>
 </head>
 <body data-cbi-protected data-cbi-access-code="INNTERCONECTA-STEP">
@@ -86,6 +86,16 @@
                 <input type="number" id="own-requested" min="0.01" step="0.01" inputmode="decimal" aria-describedby="own-limit" disabled>
               </div>
               <p class="small muted" id="own-limit" role="status">Indica el tipo de empresa y la actividad de cada participante.</p>
+              <div id="own-aid-breakdown" hidden>
+                <p class="small muted" id="own-aid-basis">Reparto proporcional a la ayuda máxima teórica de cada empresa.</p>
+                <div class="table-scroll">
+                  <table class="step-table" aria-label="Reparto simulado de la ayuda" aria-describedby="own-aid-basis">
+                    <thead><tr><th scope="col">Empresa</th><th scope="col">Ayuda simulada</th></tr></thead>
+                    <tbody id="own-aid-companies"></tbody>
+                    <tfoot><tr><th scope="row">Total</th><td id="own-aid-total"></td></tr></tfoot>
+                  </table>
+                </div>
+              </div>
             </section>
             <section class="card">
               <div class="step-info-line"><h2>Intensidad en colaboración efectiva</h2><span id="rates-help"></span></div>
