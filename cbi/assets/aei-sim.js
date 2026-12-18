@@ -92,31 +92,6 @@ function simulate(pool,n,budget,score,aid) {
   return {sample,seats:median(seats),cut:median(cuts),rate:Math.round(wins/350*100),rank:Math.round((ranks[174]+ranks[175])/2),lo:ranks[35],hi:ranks[314]};
 }
 
-function distribution(sample,score,aid,budget){
-  const bins=Array.from({length:20},()=>({count:0,sum:0,funded:0}));
-  const index=v=>Math.min(19,Math.floor(v/5));
-  let spent=0,cut=null;
-  const ranked=[...sample].sort((a,b)=>b.score-a.score);
-  for(const r of ranked){
-    const bin=bins[index(r.score)];
-    bin.count++;
-    bin.sum+=r.aid;
-    if(r.score>=50 && (spent+=r.aid)<=budget){
-      bin.funded++;
-      cut=r.score;
-    }
-  }
-  const nearest=ranked.filter(r=>r.score>=score).slice(-4).concat([{score,aid,own:true}],ranked.filter(r=>r.score<score).slice(0,4));
-  const position=ranked.filter(r=>r.score>=score).length+1;
-  return `<section class="card hist"><h2>Detalle de la primera muestra</h2>
-  <p class="small muted">Mínimo de 50 puntos · Corte provisional de 2026 de 64 puntos · Corte de esta muestra ${cut===null?"sin financiación":fmt(cut)}</p>
-  <div class="table-scroll">
-  <details open><summary>Solicitudes por tramo</summary><table class="step-table"><thead><tr><th>Puntos</th><th>Solicitudes</th><th>Con crédito</th><th>Ayuda estimada</th></tr></thead><tbody>
-  ${bins.map((b,i)=>b.count||i===index(score)?`<tr class="${i===index(score)?"mine":""}"><td>${i*5}–${i===19?"100":"&lt;"+(i+1)*5}</td><td>${b.count}</td><td>${b.funded}</td><td>${money(b.sum)}</td></tr>`:"").reverse().join("")}</tbody></table></details>
-  <details open><summary>Solicitudes cercanas a tu posición</summary><table class="step-table"><thead><tr><th>Puesto</th><th>Solicitud</th><th>Nota</th><th>Ayuda</th></tr></thead><tbody>
-  ${nearest.map((r,i)=>`<tr class="${r.own?"mine":""}"><td>${position+i-nearest.findIndex(x=>x.own)}</td><td>${r.own?"Nuestro proyecto":"Simulada"}</td><td>${fmt(r.score)}</td><td>${money(r.aid)}</td></tr>`).join("")}</tbody></table></details></div></section>`;
-}
-
 export function mount(host,applications){
   const pool=applications.filter(r=>r.puntuacion && +r.solicitado_eur>0)
     .map(r=>({score:+r.puntuacion,aid:+r.subvencion_columna_fuente_eur||+r.solicitado_eur}));
@@ -145,11 +120,7 @@ export function mount(host,applications){
   .entity{display:flex;align-items:center;gap:10px;font-size:12px}
   .entity select{flex:1;min-width:0;width:auto;padding:6px}
   .entity button{font-size:11px;padding:5px 8px}
-  .hist tr.mine{background:#e8f4ee;color:#225846;font-weight:650}
-  .hist summary{cursor:pointer;padding:12px 0}
-  .hist table{font-size:12px;white-space:nowrap}
-  .hist td:not(:first-child),.hist th:not(:first-child){text-align:right}
-  #results,.hist,.table-scroll{min-width:0}
+  #results,.table-scroll{min-width:0}
   .table-scroll{overflow:auto}
   #forecast-results{grid-template-columns:repeat(2,minmax(0,1fr))}
   #forecast-results article{min-width:0}
@@ -167,6 +138,12 @@ export function mount(host,applications){
   #help-dialog h2{margin:0 0 12px}#help-dialog p{line-height:1.55;font-size:14px}
   #help-dialog footer{display:flex;justify-content:space-between;align-items:center;gap:10px}
   #help-dialog::backdrop{background:#00142666}
+  #step-weight-detail{margin:8px 0 0;font-size:12px;line-height:1.45;min-height:36px}
+  #step-weight-detail.active{padding:10px 12px;border-left:3px solid var(--sector);border-radius:4px;background:#f5f8fa;color:#233649}
+  #step-weight-detail>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  #step-weight-detail>div:first-child{font-weight:650;margin-bottom:5px}
+  #step-weight-detail b{white-space:nowrap;font-variant-numeric:tabular-nums}
+  #step-score-wheel [aria-pressed=true]{stroke-width:29}
   </style>
   <dialog id="help-dialog" aria-labelledby="help-title"><h2 id="help-title"></h2><div id="help-body"></div><footer><a target="_blank" rel="noopener" id="basis">Consultar las bases ↗</a><form method="dialog"><button class="source-button">Cerrar</button></form></footer></dialog>
   <div class="sim-heading"><h1>Simulador de solicitud AEI 2026</h1><div class="source-actions"><a class="source-button" target="_blank" rel="noopener" href="https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1462565">Convocatoria ↗</a><a class="source-button" target="_blank" rel="noopener" href="https://www.boe.es/buscar/doc.php?id=BOE-A-2025-16476">Bases ↗</a></div></div>
@@ -341,7 +318,7 @@ export function mount(host,applications){
             <section class="card scoring-guide">
               <div class="panel-heading"><h2>Esquema de puntuación</h2></div>
               <div id="step-score-wheel" class="score-weight-circle"></div>
-              <p class="small muted" id="step-weight-detail" role="status">Pulsa un segmento para consultar el criterio.</p>
+              <div class="small muted" id="step-weight-detail" role="status">Pasa el cursor o toca un sector para ver sus puntos.</div>
             </section>
             <section class="card scatter-simulation">
               <div class="heading"><h2>Ayuda y puntuación</h2></div>
@@ -367,7 +344,6 @@ export function mount(host,applications){
     <h2>Evaluación de la solicitud</h2>
     <div class="result-metric"><small>PUNTUACIÓN AUTOEVALUADA</small><strong>${fmt(score)} / 100</strong><p>${score<50?"No alcanza el mínimo de 50 puntos.":"Supera o iguala el mínimo de 50 puntos."}</p><div class="meter"><i style="width:${score}%"></i></div></div>
     <div class="result-metric"><small>SUBVENCIÓN MÁXIMA TEÓRICA</small><strong>${money(aid)}</strong><p>Presupuesto elegible de ${money(total)} · Límite de ${money(cap)}</p></div></section>
-    ${distribution(sample,score,aid,+$("budget").value)}
     <details class="card"><summary>Cómo se calcula la ayuda y la posición</summary><p>Por intensidad corresponden ${money(raw)}, con un tope de ${money(cap)}. Se simula la petición máxima. En procesos se presupone colaboración efectiva y una participación mínima de las pymes del 30 %. Se asume que las AEI participantes son pymes a efectos de los límites de participación.</p>
     <p>Las dos tarjetas muestran medianas de 350 escenarios antes de añadir la solicitud. El corte se calcula entre escenarios con al menos un proyecto financiado. Se extraen con reemplazo pares de nota e importe de la propuesta provisional de 2026. Se usa la ayuda evaluada cuando consta y, en su defecto, la solicitada. El gráfico y el CSV muestran la primera muestra. La semilla fija permite comparar cambios.</p>
     <p>Se descuenta del crédito la ayuda de todas las solicitudes con nota igual o superior a la propia, suponiendo que se presentaron antes. La banda muestra los percentiles 10 y 90. La simulación mide competencia presupuestaria y presupone que se cumplen los restantes requisitos.</p></details>`;
@@ -392,7 +368,49 @@ export function mount(host,applications){
       [["Memorias e indicadores",40],["Competitividad",15],["Estrategia y prioridades",20],["Transición y cooperación",25]],
       [["Memorias y competitividad",40],["Estrategia y prioridades",20],["Transición digital y ecológica",20],["Coordinación, propiedad e impacto",20]]
     ];
-    wheel($("step-score-wheel"),$("step-weight-detail"),groups[l]);
+    const ring=$("step-score-wheel"), detail=$("step-weight-detail");
+    const hint=detail.textContent;
+    wheel(ring,detail,groups[l]);
+    const items=[...root.querySelectorAll(".score-row")].map(row=>{
+      const name=row.querySelector("[data-help]").dataset.help;
+      const value=row.querySelector("input");
+      return {name,points:value?+value.value:parseInt(row.querySelector("output").textContent,10),max:criteria[l][name]??5};
+    });
+    const slices=[...ring.querySelectorAll("circle[role=button]")];
+    let start=0;
+    slices.forEach((arc,index)=>{
+      const [title,max]=groups[l][index];
+      // The form lists criteria in the same order as the four wheel groups.
+      const rows=[];
+      let weight=0;
+      while(weight<max && start<items.length){
+        const item=items[start++];
+        rows.push(item);
+        weight+=item.max;
+      }
+      const points=rows.reduce((sum,r)=>sum+r.points,0);
+      arc.setAttribute("aria-label",title+" · "+fmt(points)+" de "+max+" puntos");
+      const show=()=>{
+        slices.forEach(piece=>piece.setAttribute("aria-pressed",String(piece===arc)));
+        detail.classList.add("active");
+        detail.style.setProperty("--sector",arc.getAttribute("stroke"));
+        detail.innerHTML=[{name:title,points,max},...rows].map(r=>
+          `<div><span>${r.name}</span><b>${fmt(r.points)} / ${r.max}</b></div>`).join("");
+      };
+      arc.addEventListener("pointerenter",show);
+      arc.addEventListener("focus",show);
+      arc.addEventListener("click",show);
+      arc.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" ")show()});
+    });
+    function clearSector(){
+      slices.forEach(piece=>piece.setAttribute("aria-pressed","false"));
+      detail.classList.remove("active");
+      detail.textContent=hint;
+    }
+    ring.addEventListener("pointerleave",event=>{
+      if(event.pointerType==="mouse"&&!ring.contains(root.activeElement))clearSector();
+    });
+    ring.addEventListener("focusout",event=>{if(!ring.contains(event.relatedTarget))clearSector()});
     $("step-prob").textContent=rate+" %";
     $("step-prob-ring").style.setProperty("--step-probability",rate+"%");
     $("step-prob-note").textContent=score<50?"Por debajo del mínimo de 50 puntos.":"Frecuencia de financiación en 350 escenarios.";
