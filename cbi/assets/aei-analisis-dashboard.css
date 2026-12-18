@@ -38,11 +38,10 @@ main { width:min(100%,1440px); margin:0 auto; padding:38px 36px 72px; }.page-hea
 .sector-scope-tag.cold{color:#17618c;background:#fff}.sector-scope-tag.transport{color:#674490;background:#fff}
 
 .page-head{flex-wrap:wrap}
-#launch-sim{background:#005e9f;border:0;border-radius:10px;padding:17px 32px;color:white;font-family:inherit;font-weight:650;font-size:18px;cursor:pointer;box-shadow:0 4px 10px #00386622}
-#launch-sim:hover{background:#003e70}
-#launch-sim[aria-expanded=true]{background:#001e34}
-@media(max-width:680px){#launch-sim{width:100%}}
-
+#launch-sim{background:transparent;border:1px solid #d5dee6;border-radius:6px;padding:8px 13px;color:#365879;font-family:inherit;font-weight:600;font-size:14px;line-height:1.35;cursor:pointer}
+#launch-sim:hover{background:#edf3f7}
+#launch-sim:focus-visible{outline:2px solid #286aa6;outline-offset:3px}
+#launch-sim[aria-expanded=true]{border:0}
 .page-head.sim-active{justify-content:flex-start;margin:0 0 12px;gap:0}
 .page-head.sim-active>div{display:none}
 .page-head.sim-active #launch-sim{background:transparent;color:#365879;box-shadow:none;padding:0;width:auto;font-size:14px}
