@@ -10,6 +10,51 @@ const criteria = [
   {...quality,"Competitividad y autonomía":20,...strategy,"Propiedad industrial e intelectual":5,"Impacto económico, social y ambiental":5}
 ];
 
+const guidance={
+  "Estructura y gestión":["Cómo se organiza la AEI y si los gastos encajan con su dimensión.","Incluye un organigrama, quién aprueba el gasto y cómo se coordinan los socios."],
+  "Dedicación":["Si las horas de gestión y coordinación corresponden al trabajo previsto.","Desglosa las horas por persona y tarea. Relaciona cada tarea con un hito del calendario."],
+  "Experiencia":["La capacidad del equipo técnico y administrativo para ejecutar las tareas asignadas.","Relaciona cada perfil con proyectos anteriores, funciones y resultados comprobables."],
+  "Recursos materiales":["La adecuación de los medios disponibles a la actividad de la AEI.","Identifica equipos, instalaciones, disponibilidad y uso previsto. Justifica qué necesidad cubre cada recurso."],
+  "Memoria económica":["El detalle y la coherencia del presupuesto con el plan de trabajo.","Explica cantidades y precios unitarios. Cuadra las horas y los importes de cada entidad con el formulario y los entregables."],
+  "Memoria técnica":["El detalle con el que se explica qué se quiere conseguir y cómo se ejecutará la actuación.","Define el punto de partida, el método, las tareas, los responsables y un resultado verificable por fase."],
+  "Indicadores de viabilidad":["Si los indicadores cuantitativos y cualitativos permiten decidir si el futuro proyecto es viable.","Indica la fuente, el valor de partida y el umbral que justificaría continuar. Por ejemplo, fija el coste unitario y el rendimiento mínimo del proceso."],
+  "Competitividad y autonomía":["La contribución a la competitividad de las empresas y a su autonomía estratégica.","Cuantifica el problema y la mejora prevista. Por ejemplo, identifica una dependencia de suministro y estima cuánto se reducirá."],
+  "Planes estratégicos":["La relación con los desarrollos tecnológicos previstos por las AEI participantes.","Cita el objetivo y el apartado del plan estratégico de cada AEI. Vincula cada uno con una tarea concreta."],
+  "Política industrial e I+D+i":["La alineación con estrategias industriales y de investigación nacionales y europeas.","Nombra la estrategia, la prioridad aplicable y el resultado del proyecto que contribuye a ella."],
+  "Prioridades y retos":["La precisión con la que se identifica y justifica el reto de la convocatoria.","Cita el reto elegido, explica qué obstáculo resuelve el proyecto e indica cómo se comprobará la mejora."],
+  "Liderazgo digital":["La mejora efectiva de la digitalización para las empresas destinatarias.","Describe el proceso actual, qué cambiará y qué indicador medirá la adopción. Por ejemplo, el porcentaje de operaciones trazables."],
+  "Transición ecológica":["La contribución a la neutralidad climática, el ahorro energético y el uso sostenible de recursos.","Compara la situación inicial y la prevista en kWh, toneladas de CO₂ equivalente o consumo de materiales. Explica cómo se han estimado."],
+  "Propiedad industrial e intelectual":["Los acuerdos de confidencialidad y la estrategia conjunta para proteger los resultados.","Documenta qué aporta cada socio, quién será titular de los resultados y cómo se regularán la protección y la explotación."],
+  "Impacto económico, social y ambiental":["La acreditación del impacto en empresas e inversiones industriales mediante normas técnicas.","Identifica la norma aplicable y la certificación o informe del organismo acreditado. Comprueba su aplicabilidad antes de asignar puntos."],
+  "Participación de varias AEI":["Se suman 5 puntos cuando participan al menos dos AEI, incluida la solicitante. Con una sola se obtienen 0.","El cálculo es automático. Añade otra entidad de tipo AEI en Proyecto y presupuesto si participa en la solicitud."],
+  "Empresa emergente certificada":["Se suman 5 puntos si participa al menos una empresa emergente con certificación conforme a la Orden PCM/825/2023. En otro caso se obtienen 0.","Comprueba la certificación y marca Sí en Proyecto y presupuesto. Varias empresas certificadas no acumulan puntos adicionales."]
+};
+
+// Hold the other budgets fixed. Each required share gives an inequality in x.
+function costRange(people,i,line,type,cap,rates){
+  const peers=people.filter((_,j)=>j!==i);
+  const rest=peers.reduce((sum,p)=>sum+p.cost,0);
+  const share=p=>line===0?0:line===2&&p.kind===0?4:10;
+  const minPct=share(people[i]);
+  let low=Math.max(1,Math.ceil(rest*minPct/(100-minPct)));
+  let high=Infinity;
+  for(const p of peers) high=Math.min(high,Math.floor(100*p.cost/share(p))-rest);
+  if(line===2){
+    const large=peers.reduce((sum,p)=>sum+(p.kind===3?p.cost:0),0);
+    if(people[i].kind===3) high=Math.min(high,rest-2*large);
+    else low=Math.max(low,2*large-rest);
+    if(type===2 && people.some(p=>p.kind===3)){
+      const sme=p=>p.kind===1||p.kind===2;
+      const others=peers.reduce((sum,p)=>sum+(sme(p)?p.cost:0),0);
+      if(sme(people[i])) low=Math.max(low,Math.ceil((30*rest-100*others)/70));
+      else high=Math.min(high,Math.floor(100*others/30)-rest);
+    }
+  }
+  const remaining=100*cap-people.reduce((s,p,j)=>s+(j===i?0:p.cost*rates[j]),0);
+  const funding=Math.ceil(remaining/rates[i]);
+  return {low,high,funding};
+}
+
 function simulate(pool,n,budget,score,aid) {
   // Resample complete pairs so aid and scores remain correlated.
   let seed=2026, wins=0, sample;
@@ -89,8 +134,6 @@ export function mount(host,applications){
   .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .step-budget-control input[type=number]{grid-column:2;width:112px;text-align:right;font-size:12px;font-weight:650;padding:4px 5px}
   .step-budget-control input[type=range]{grid-column:1/-1}
-  .quick{display:flex;flex-wrap:wrap;gap:3px;margin:6px 0}
-  .quick button{flex:1;padding:5px 3px;font-size:11px}
   #conditions>div{display:flex;align-items:center;justify-content:space-between;font-size:12px;gap:8px;margin:8px 0}
   #conditions{margin:12px 0 18px}
   .estimate{display:flex;justify-content:space-between;margin:9px 0 15px;font-size:12px}
@@ -113,7 +156,19 @@ export function mount(host,applications){
   .step-score-part output{float:right}
   .step-score-part input{width:100%}
   @media(max-width:560px){#forecast-results article{padding:10px}#forecast-results strong{font-size:21px}.pair{grid-template-columns:1fr}}
+  .limits,.score-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .limits{font-size:11px;color:#516779;font-variant-numeric:tabular-nums;margin:4px 0 7px;flex-wrap:wrap}
+  .limits span:last-child{text-align:right;margin-left:auto}
+  .score-head{font-size:13px;font-weight:600}
+  .score-head output{white-space:nowrap;margin-left:auto;color:#193a54}
+  .score-row{padding:12px 0;border-bottom:1px solid var(--line)}
+  .score-row input{width:100%;margin:7px 0 0}
+  .score-row input::-webkit-slider-runnable-track{background:linear-gradient(to right,#647b90 var(--fill),#e5eaf0 var(--fill))}
+  #help-dialog h2{margin:0 0 12px}#help-dialog p{line-height:1.55;font-size:14px}
+  #help-dialog footer{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  #help-dialog::backdrop{background:#00142666}
   </style>
+  <dialog id="help-dialog" aria-labelledby="help-title"><h2 id="help-title"></h2><div id="help-body"></div><footer><a target="_blank" rel="noopener" id="basis">Consultar las bases ↗</a><form method="dialog"><button class="source-button">Cerrar</button></form></footer></dialog>
   <div class="sim-heading"><h1>Simulador de solicitud AEI 2026</h1><div class="source-actions"><a class="source-button" target="_blank" rel="noopener" href="https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1462565">Convocatoria ↗</a><a class="source-button" target="_blank" rel="noopener" href="https://www.boe.es/buscar/doc.php?id=BOE-A-2025-16476">Bases ↗</a></div></div>
   <div class="request-layout"><div class="request-main">
   <div class="input-tabs">${["Proyecto y presupuesto","Elegibilidad y criterios","Escenario"].map((t,i)=>`<button aria-selected="${i===0}">${t}</button>`).join("")}</div>
@@ -123,9 +178,9 @@ export function mount(host,applications){
   </div><div id="conditions"><label id="diff"><input type="checkbox" id="spread"> Amplia difusión de resultados</label>
   <label><input type="checkbox" id="startup"> Participa una empresa emergente certificada</label></div>
   <div id="ageBox"><label>Antigüedad de la AEI<select id="age"><option value="0">Menos de un año</option><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label></div>
-  <div class="step-info-line"><h2>Presupuesto por participante</h2></div><div class="estimate"><span id="costTotal"></span><strong id="aidTotal"></strong></div><div id="partners"></div><button class="source-button" id="add">+ Añadir participante</button>
+  <div class="step-info-line"><h2>Presupuesto por participante</h2></div><div class="estimate"><span id="costTotal"></span><strong id="aidTotal"></strong></div><div id="partners"></div><details class="small muted"><summary>Cómo se calculan los límites</summary><p>Los extremos mantienen fijos los demás costes. En la línea 2 cada AEI aporta al menos el 10 %. En la línea 3 el mínimo es el 4 % para cada AEI y el 10 % para las demás entidades. Las grandes empresas juntas no pueden superar el 50 %. En innovación con grandes empresas, las pymes asumen al menos el 30 %.</p><p>Si el reparto lo permite, el selector llega hasta el coste que agota la ayuda. Puedes escribir una cifra superior. Cuando no hay mínimo económico expreso, el control empieza en 1 €.</p></details><button class="source-button" id="add">+ Añadir participante</button>
   <p class="small muted">Se presupone inscripción vigente, vinculación de los socios y cumplimiento documental. Inicio posterior a la solicitud y ejecución de hasta 12 meses desde el día siguiente a la publicación del extracto.</p></section>
-  <section class="card" hidden><h2>Autoevaluación</h2><div id="sliders"></div><p id="bonus"></p></section>
+  <section class="card" hidden><h2>Autoevaluación</h2><div id="sliders"></div><div id="bonus"></div><p class="small muted">La nota es orientativa. Los ejemplos ayudan a justificar la propuesta y no asignan puntos por sí solos.</p></section>
   <section class="card" hidden><h2>Escenario de competencia</h2>${field("n","Solicitudes competidoras puntuadas",pool.length,1000,1)}${field("budget","Dotación disponible (€)",9000000,100000000,1)}
   <p>La propuesta provisional de 2026 contiene ${applications.length} expedientes. Se toman ${pool.length} con nota e importe y se excluyen los demás. El corte observado fue de 64 puntos.</p>
   <button class="source-button" id="download">Descargar población estimada (CSV)</button></section>
@@ -135,9 +190,7 @@ export function mount(host,applications){
     tabs.forEach((t,j)=>t.setAttribute("aria-selected",i===j));
     root.querySelectorAll(".request-main section").forEach((s,j)=>s.hidden=i!==j);
   });
-  function quick(input,values,max,step,label){
-    const box=document.createElement("div");
-    box.className="step-choices quick";
+  function rangeControl(input,max,step,label){
     const slider=document.createElement("input");
     slider.type="range";slider.min=step;slider.step=step;slider.max=max;
     slider.setAttribute("aria-label",label);
@@ -153,23 +206,17 @@ export function mount(host,applications){
       parent.replaceWith(Object.assign(document.createElement("span"),{textContent:parent.textContent.trim()}),input);
       input.setAttribute("aria-label",label);
     }
-    const fill=()=>{
-      slider.style.setProperty("--step-score-fill",100*(+slider.value-step)/(max-step)+"%");
-      [...box.children].forEach((b,i)=>b.setAttribute("aria-pressed",values[i]===+input.value));
-    };
+    const bounds=document.createElement("div");
+    bounds.className="limits";
+    control.after(bounds);
+    const fill=()=>slider.style.setProperty("--step-score-fill",100*(+slider.value-slider.min)/Math.max(1,slider.max-slider.min)+"%");
     slider.addEventListener("input",fill);
     input.addEventListener("input",fill);
+    control.refresh=fill;
     fill();
-    for(const v of values){
-      const b=document.createElement("button");
-      b.textContent=v>=1e6?v/1e6+" M€":v>=1000?v/1000+" k€":v;
-      b.onclick=()=>{input.value=slider.value=v;fill();update()};
-      box.append(b);
-    }
-    control.after(box);fill();
   }
-  quick($("n"),[100,pool.length,200,250,350],1000,1,"Competidoras");
-  quick($("budget"),[5000000,7000000,9000000,12000000,15000000],30000000,100000,"Crédito disponible");
+  rangeControl($("n"),1000,1,"Competidoras");
+  rangeControl($("budget"),30000000,100000,"Crédito disponible");
   for(const id of ["spread","startup"]){
     const input=$(id),parent=input.parentElement;
     const row=document.createElement("div");
@@ -194,17 +241,32 @@ export function mount(host,applications){
     el.innerHTML=`<div class="entity"><strong>${first?"Solicitante":"Participante"}</strong><select aria-label="Tipo de entidad" ${first||line()!==2?"disabled":""}><option>AEI</option><option ${!first&&line()===2?"selected":""}>Pequeña</option><option>Mediana</option><option>Grande</option></select>${first?"":'<button type="button">Quitar</button>'}</div><label>Presupuesto elegible (€)<input type="number" required min="1" max="100000000" value="${cost}"></label>`;
     if(!first) el.querySelector("button").onclick=()=>{el.remove();update()};
     $("partners").append(el);
-    quick(el.querySelector("input"),[20000,40000,80000,120000,200000],500000,5000,"Coste del participante");
+    rangeControl(el.querySelector("input"),100000000,1,"Coste del participante");
   }
   $("add").onclick=()=>{add();update()};
+  function scoreRow(name,max,automatic=false){
+    return `<div class="score-row"><div class="score-head"><span>${name}</span><output></output><button type="button" class="step-help-button" aria-label="Detalles de ${name}" data-help="${name}" aria-haspopup="dialog">?</button></div>${automatic?"":`<input aria-label="${name}" type="range" min="0" max="${max}" step="0.5" value="${max*.7}">`}</div>`;
+  }
+  root.addEventListener("click",event=>{
+    const name=event.target.dataset.help;
+    if(!name)return;
+    const [what,example]=guidance[name];
+    const max=criteria[line()][name];
+    const current=event.target.previousElementSibling.textContent;
+    $("help-title").textContent=name;
+    $("help-body").innerHTML=`<p><b>${current} puntos</b> · ${max?"Autoevaluación de 0 a "+max:"Cálculo automático"}</p><h3>Qué se valora</h3><p>${what}</p><h3>${max?"Cómo justificarlo":"Cómo se calcula"}</h3><p>${example}</p><p class="small muted">Orden ITU/868/2025 · Artículo ${20+line()} · Línea ${line()+1}</p>`;
+    $("basis").href="https://www.boe.es/buscar/doc.php?id=BOE-A-2025-16476";
+    $("help-dialog").showModal();
+  });
   function reset(){
     const l=line();
     $("conditions").hidden=$("rd").hidden=l!==2;
     $("ageBox").hidden=l!==0;
     $("add").hidden=l===0;
     $("partners").replaceChildren();
-    (l===2?[40000,120000,120000]:[120000]).forEach(cost=>add(cost));
-    $("sliders").innerHTML=Object.entries(criteria[l]).map(([name,max])=>`<label class="step-score-part">${name}<output></output><input type="range" min="0" max="${max}" step="0.5" value="${max*.7}"></label>`).join("");
+    (l===2?[40000,120000,120000]:[l===1?100000:120000]).forEach(cost=>add(cost));
+    $("sliders").innerHTML=Object.entries(criteria[l]).map(([name,max])=>scoreRow(name,max)).join("");
+    $("bonus").innerHTML=(l?scoreRow("Participación de varias AEI",5,true):"")+(l===2?scoreRow("Empresa emergente certificada",5,true):"");
   }
   let timer;
   function update(){
@@ -217,16 +279,32 @@ export function mount(host,applications){
     const smes=people.filter(p=>[1,2].includes(p.kind)).length;
     const extra=clusters>=2||smes>=3;
     const cap=[70000,clusters>=2?70000:50000,(type===2?150000:200000)+(extra?50000:0)][l];
-    const raw=people.reduce((s,{kind,cost})=>{
-      const pct=l!==2?50:type===2?(kind===3?15:50):Math.min(type?60:80,(type?25:50)+[0,20,10,0][kind]+($("spread").checked?15:0));
-      return s+cost*pct/100;
-    },0);
+    const rates=people.map(({kind})=>l!==2?50:type===2?(kind===3?15:50):Math.min(type?60:80,(type?25:50)+[0,20,10,0][kind]+($("spread").checked?15:0)));
+    const raw=people.reduce((s,p,i)=>s+p.cost*rates[i]/100,0);
+    [...$("partners").children].forEach((el,i)=>{
+      const {low,high,funding}=costRange(people,i,l,type,cap,rates);
+      const slider=el.querySelector("input[type=range]");
+      const labels=el.querySelector(".limits");
+      const cost=people[i].cost;
+      const limit=Math.min(high,Math.max(low,funding,cost));
+      slider.disabled=high<low;
+      slider.min=low;
+      slider.max=Math.max(low,limit);
+      slider.value=cost;
+      slider.setAttribute("aria-label","Presupuesto del participante "+(i+1));
+      slider.setAttribute("aria-valuetext",money(+slider.value));
+      el.querySelector(".step-budget-control").refresh();
+      labels.innerHTML=high<low?"Sin reparto viable. Ajusta los demás importes.":`<span>Mín. ${money(low)}</span><span>${limit===high?"Máx.":limit===funding?"Máx. útil":"Máx. selector"} ${money(limit)}</span>`;
+      if(high>limit&&Number.isFinite(high))labels.insertAdjacentHTML("beforeend",`<small style="width:100%">Máximo por reparto · ${money(high)}</small>`);
+      if(high>=low&&limit>funding)labels.insertAdjacentHTML("beforeend",`<small>${funding<=low?"La ayuda ya alcanza el tope con el mínimo.":"La ayuda deja de crecer a partir de "+money(funding)+"."}</small>`);
+    });
     const aid=Math.min(cap,raw);
     let score=(clusters>=2?5:0)+(l===2&&$("startup").checked?5:0);
-    $("bonus").textContent=l?`Coordinación · ${score} puntos automáticos por participación de dos o más AEI${l===2?" y de empresas emergentes certificadas":""}.`:"";
+    $("bonus").querySelectorAll("output").forEach((out,i)=>out.textContent=((i?$("startup").checked:clusters>=2)?5:0)+" / 5");
     for(const input of $("sliders").querySelectorAll("input")){
       score+=+input.value;
-      input.previousElementSibling.textContent=fmt(+input.value)+" / "+input.max;
+      input.style.setProperty("--fill",100*input.value/input.max+"%");
+      input.parentElement.querySelector("output").textContent=fmt(+input.value)+" / "+input.max;
     }
     const error=root.querySelector("#partners :invalid,#n:invalid,#budget:invalid")?"Revisa los costes y el escenario. Usa importes enteros positivos dentro de los límites.":
       !l&&!$("age").validity.valid?"La AEI debe tener entre 0 y 4 años.":
