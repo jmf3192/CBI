@@ -122,6 +122,7 @@ function renderCallTabs() {
   const root = document.querySelector("#call-tabs"); root.textContent = "";
   root.append(createTab("Agregado", "all", state.view === "all", () => { state.view = "all"; render(); }, "call-tab"));
   root.append(createTab("Transporte, distribución y frío", "sector", state.view === "sector", () => { state.view = "sector"; render(); }, "call-tab"));
+  root.append(createTab("Simular solicitud", "sim", state.view === "sim", () => { state.view = "sim"; render(); }, "call-tab"));
   const calls = [...new Set(state.rows.map((row) => row.convocatoria || String(row.anio_convocatoria)))].sort((a, b) => {
     const yearA = Number.parseInt(a, 10); const yearB = Number.parseInt(b, 10);
     return yearB - yearA || b.localeCompare(a, "es");
@@ -367,6 +368,16 @@ function showSectorProject(row) {
 
 function render() {
   renderCallTabs();
+  const simulator = document.querySelector("#aei-sim");
+  simulator.hidden = state.view !== "sim";
+  if (!simulator.hidden) {
+    document.querySelector("#analysis").hidden = true;
+    if (!simulator.shadowRoot) {
+      import("./aei-sim.js").then(({ mount }) => mount(simulator, state.applications))
+        .catch(error => { (simulator.shadowRoot || simulator).textContent = error.message; });
+    }
+    return;
+  }
   const sector = state.view === "sector";
   document.querySelector(".metrics").classList.toggle("sector-metrics", sector);
   document.querySelector("#analysis").hidden = false;
@@ -399,6 +410,7 @@ async function load() {
       return row;
     });
   const applications = parseCsv(await applicationsResponse.text()).map((row) => ({ ...row, variante_convocatoria: "general", subvencion_eur: row.subvencion_columna_fuente_eur }));
+  state.applications = applications;
   state.rows = normalizeProjectRows([...grants, ...applications]);
   try {
     const response = await fetch(DATA.sector);
