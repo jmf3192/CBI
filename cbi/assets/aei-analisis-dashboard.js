@@ -369,6 +369,9 @@ function render() {
   renderCallTabs();
   const launch = document.querySelector("#launch-sim");
   const active = state.view === "sim";
+  document.querySelector(".page-head h1").hidden = active;
+  document.querySelector(".page-head .eyebrow").hidden = active;
+  document.querySelector(".page-head").classList.toggle("sim-active",active);
   launch.hidden = false;
   launch.setAttribute("aria-expanded", String(active));
   launch.textContent = active ? "← Volver al análisis" : "Simular solicitud ↗";
@@ -383,7 +386,7 @@ function render() {
   if (!simulator.hidden) {
     document.querySelector("#analysis").hidden = true;
     if (!simulator.shadowRoot) {
-      import("./aei-sim.js?v=20261218b").then(({ mount }) => mount(simulator, state.applications))
+      import("./aei-sim.js?v=20261218c").then(({ mount }) => mount(simulator, state.applications))
         .catch(error => { (simulator.shadowRoot || simulator).textContent = error.message; });
     }
     return;

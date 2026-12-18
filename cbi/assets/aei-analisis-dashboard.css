@@ -42,3 +42,7 @@ main { width:min(100%,1440px); margin:0 auto; padding:38px 36px 72px; }.page-hea
 #launch-sim:hover{background:#003e70}
 #launch-sim[aria-expanded=true]{background:#001e34}
 @media(max-width:680px){#launch-sim{width:100%}}
+
+.page-head.sim-active{justify-content:flex-start;margin:0 0 12px;gap:0}
+.page-head.sim-active>div{display:none}
+.page-head.sim-active #launch-sim{background:transparent;color:#365879;box-shadow:none;padding:0;width:auto;font-size:14px}
