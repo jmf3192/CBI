@@ -55,7 +55,7 @@ function costRange(people,i,line,type,cap,rates){
   return {low,high,funding};
 }
 
-function simulate(pool,n,budget,score,aid) {
+function simulate(pool,n,budget,score,aid,manual) {
   // Resample complete pairs so aid and scores remain correlated.
   let seed=2026, wins=0, sample;
   const ranks=[], seats=[], cuts=[];
@@ -64,7 +64,7 @@ function simulate(pool,n,budget,score,aid) {
     const rows=[];
     for(let i=0;i<n;i++){
       seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-      const row=pool[Math.floor(seed/4294967296*pool.length)];
+      const row=manual[i]??pool[Math.floor(seed/4294967296*pool.length)];
       rows.push(row);
       if(row.score>=score){
         rank++;
@@ -144,11 +144,19 @@ export function mount(host,applications){
   #step-weight-detail>div:first-child{font-weight:650;margin-bottom:5px}
   #step-weight-detail b{white-space:nowrap;font-variant-numeric:tabular-nums}
   #step-score-wheel [aria-pressed=true]{stroke-width:29}
+  #manual-competitor-form .step-budget-control{margin:14px 0}
+  #manual-competitor-form .step-budget-control input[type=number]{grid-row:1}
+  #manual-competitor-form .step-budget-control input[type=range]{grid-row:2}
+  .step-competitor>div{flex:1;min-width:0;overflow-wrap:anywhere}
+  .step-competitor button{font-size:11px;padding:6px}
+  #manual-error:empty{display:none}
+  #population-settings{margin:18px 0}
+  #population-settings summary{cursor:pointer;font-weight:600;margin-bottom:12px}
   </style>
   <dialog id="help-dialog" aria-labelledby="help-title"><h2 id="help-title"></h2><div id="help-body"></div><footer><a target="_blank" rel="noopener" id="basis">Consultar las bases ↗</a><form method="dialog"><button class="source-button">Cerrar</button></form></footer></dialog>
   <div class="sim-heading"><h1>Simulador de solicitud AEI 2026</h1><div class="source-actions"><a class="source-button" target="_blank" rel="noopener" href="https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1462565">Convocatoria ↗</a><a class="source-button" target="_blank" rel="noopener" href="https://www.boe.es/buscar/doc.php?id=BOE-A-2025-16476">Bases ↗</a></div></div>
   <div class="request-layout"><div class="request-main">
-  <div class="input-tabs">${["Proyecto y presupuesto","Elegibilidad y criterios","Escenario"].map((t,i)=>`<button aria-selected="${i===0}">${t}</button>`).join("")}</div>
+  <div class="input-tabs">${["Proyecto y presupuesto","Elegibilidad y criterios","Competidores"].map((t,i)=>`<button aria-selected="${i===0}">${t}</button>`).join("")}</div>
   <section class="card" id="project"><h2>Proyecto y participantes</h2>
   <div class="pair"><label>Línea de actuación<select id="line"><option>1 · Funcionamiento</option><option>2 · Viabilidad técnica</option><option selected>3 · I+D+i</option></select></label>
   <label id="rd">Actividad<select id="type"><option>Investigación industrial</option><option>Desarrollo experimental</option><option>Innovación en procesos u organización</option></select></label>
@@ -158,9 +166,26 @@ export function mount(host,applications){
   <div class="step-info-line"><h2>Presupuesto por participante</h2></div><div class="estimate"><span id="costTotal"></span><strong id="aidTotal"></strong></div><div id="partners"></div><details class="small muted"><summary>Cómo se calculan los límites</summary><p>Los extremos mantienen fijos los demás costes. En la línea 2 cada AEI aporta al menos el 10 %. En la línea 3 el mínimo es el 4 % para cada AEI y el 10 % para las demás entidades. Las grandes empresas juntas no pueden superar el 50 %. En innovación con grandes empresas, las pymes asumen al menos el 30 %.</p><p>Si el reparto lo permite, el selector llega hasta el coste que agota la ayuda. Puedes escribir una cifra superior. Cuando no hay mínimo económico expreso, el control empieza en 1 €.</p></details><button class="source-button" id="add">+ Añadir participante</button>
   <p class="small muted">Se presupone inscripción vigente, vinculación de los socios y cumplimiento documental. Inicio posterior a la solicitud y ejecución de hasta 12 meses desde el día siguiente a la publicación del extracto.</p></section>
   <section class="card" hidden><h2>Autoevaluación</h2><div id="sliders"></div><div id="bonus"></div><p class="small muted">La nota es orientativa. Los ejemplos ayudan a justificar la propuesta y no asignan puntos por sí solos.</p></section>
-  <section class="card" hidden><h2>Escenario de competencia</h2>${field("n","Solicitudes competidoras puntuadas",pool.length,1000,1)}${field("budget","Dotación disponible (€)",9000000,100000000,1)}
+  <section class="card manual-competitors-panel" hidden>
+  <h2>Competidores conocidos</h2>
+  <form id="manual-competitor-form">
+    <label>Nombre o referencia<input id="manual-name" maxlength="100" placeholder="Opcional" autocomplete="off"></label>
+    <div class="step-budget-control"><label for="manual-score">Puntuación sobre 100</label>
+      <input id="manual-score" type="number" step="0.01" min="0" max="100" required>
+      <input id="score-range" aria-label="Puntuación del competidor" type="range" min="0" max="100" step="0.5"></div>
+    <div class="step-budget-control"><label for="manual-aid">Ayuda solicitada (€)</label>
+      <input id="manual-aid" type="number" step="0.01" min="0.01" max="250000" required>
+      <input id="aid-range" aria-label="Ayuda del competidor" type="range" min="1000" max="250000" step="1000"></div>
+    <button class="primary" id="save-rival" type="submit">Añadir competidor</button>
+    <button type="button" id="cancel-rival" hidden>Cancelar</button>
+    <p class="small" role="status" id="manual-error"></p>
+  </form>
+  <p class="small muted" id="rival-count" role="status"></p>
+  <div id="manual-competitor-list"></div>
+  <p class="small muted">Cada competidor sustituye a una solicitud estimada y conserva su nota e importe en los 350 escenarios. La lista se mantiene hasta que recargues la página.</p>
+  <details id="population-settings"><summary>Ajustes de población</summary>${field("n","Solicitudes competidoras puntuadas",pool.length,1000,1)}${field("budget","Dotación disponible (€)",9000000,100000000,1)}
   <p>La propuesta provisional de 2026 contiene ${applications.length} expedientes. Se toman ${pool.length} con nota e importe y se excluyen los demás. El corte observado fue de 64 puntos.</p>
-  <button class="source-button" id="download">Descargar población estimada (CSV)</button></section>
+  </details><button class="source-button" id="download">Descargar población estimada (CSV)</button></section>
   </div><aside class="assessment-side" id="results" aria-live="polite"></aside></div>`;
   const tabs=root.querySelectorAll(".input-tabs button");
   tabs.forEach((b,i)=>b.onclick=()=>{
@@ -211,6 +236,72 @@ export function mount(host,applications){
       update();
     });
   }
+  const manual=[];
+  let editing=null, sequence=1;
+  function populationLabel(n){
+    const estimated=Math.max(0,n-manual.length);
+    return manual.length+(manual.length===1?" conocido":" conocidos")+" · "+estimated+(estimated===1?" estimado":" estimados");
+  }
+  const form=$("manual-competitor-form");
+  function syncFields(){
+    for(const key of ["score","aid"]){
+      const number=$("manual-"+key), slider=$(key+"-range");
+      slider.value=number.value;
+      slider.style.setProperty("--step-score-fill",100*(+slider.value-slider.min)/(slider.max-slider.min)+"%");
+    }
+  }
+  form.oninput=event=>{
+    event.stopPropagation();
+    const id=event.target.id;
+    if(id.endsWith("-range"))$("manual-"+id.split("-")[0]).value=event.target.value;
+    syncFields();
+    $("manual-error").textContent="";
+  };
+  function edit(row){
+    editing=row;
+    $("manual-name").value=row?.name??"";
+    $("manual-score").value=row?.score??65;
+    $("manual-aid").value=row?.aid??150000;
+    $("save-rival").textContent=row?"Guardar cambios":"Añadir competidor";
+    $("cancel-rival").hidden=!row;
+    $("manual-error").textContent="";
+    syncFields();
+    if(row)$("manual-name").focus();
+  }
+  function renderRivals(){
+    $("manual-competitor-list").replaceChildren(...manual.map(row=>{
+      const item=document.createElement("div");
+      item.className="step-competitor";
+      item.innerHTML='<div><strong></strong><div class="small muted"></div></div><button>Editar</button><button>Quitar</button>';
+      item.querySelector("strong").textContent=row.name;
+      item.querySelector(".small").textContent=fmt(row.score)+" puntos · "+fmt(row.aid)+" €";
+      const [change,remove]=item.querySelectorAll("button");
+      change.onclick=()=>edit(row);
+      remove.onclick=()=>{
+        if(row===editing)edit(null);
+        manual.splice(manual.indexOf(row),1);
+        renderRivals();
+      };
+      return item;
+    }));
+    update();
+  }
+  $("cancel-rival").onclick=()=>edit(null);
+  form.onsubmit=event=>{
+    event.preventDefault();
+    if(!editing && manual.length>=+$("n").value){
+      $("manual-error").textContent="Has alcanzado el total previsto. Auméntalo en Ajustes de población.";
+      return;
+    }
+    const row=editing??{id:sequence++};
+    row.name=$("manual-name").value.trim()||"Competidor "+row.id;
+    row.score=+$("manual-score").value;
+    row.aid=+$("manual-aid").value;
+    if(!editing)manual.push(row);
+    edit(null);
+    renderRivals();
+  };
+  edit(null);
   const line=()=>$("line").selectedIndex;
   function add(cost=50000){
     const first=!$("partners").children.length;
@@ -283,7 +374,10 @@ export function mount(host,applications){
       input.style.setProperty("--fill",100*input.value/input.max+"%");
       input.parentElement.querySelector("output").textContent=fmt(+input.value)+" / "+input.max;
     }
-    const error=root.querySelector("#partners :invalid,#n:invalid,#budget:invalid")?"Revisa los costes y el escenario. Usa importes enteros positivos dentro de los límites.":
+    const totalRivals=+$("n").value;
+    $("rival-count").textContent=populationLabel(totalRivals);
+    const error=manual.length>totalRivals?"El total de solicitudes debe incluir a todos los competidores conocidos.":
+      root.querySelector("#partners :invalid,#n:invalid,#budget:invalid")?"Revisa los costes y el escenario. Usa importes enteros positivos dentro de los límites.":
       !l&&!$("age").validity.valid?"La AEI debe tener entre 0 y 4 años.":
       l===2&&smes<2?"Se requieren al menos dos pymes además de la AEI.":
       l&&people.some(p=>100*p.cost<total*(l===2&&!p.kind?4:10))?"Participación mínima del 10 % por entidad, salvo las AEI de línea 3 (4 %).":
@@ -298,7 +392,7 @@ export function mount(host,applications){
       return;
     }
     const n=+$("n").value;
-    const {sample,rank,rate,lo,hi,seats,cut}=simulate(pool,n,+$("budget").value,score,aid);
+    const {sample,rank,rate,lo,hi,seats,cut}=simulate(pool,n,+$("budget").value,score,aid,manual);
     const scores=sample.map(r=>r.score);
     const average=scores.reduce((a,b)=>a+b,0)/n;
     const cutoff=cut===null?"—":fmt(cut);
@@ -323,7 +417,7 @@ export function mount(host,applications){
             <section class="card scatter-simulation">
               <div class="heading"><h2>Ayuda y puntuación</h2></div>
               <div id="forecast-scatter" class="competition-chart"></div>
-              <p class="chart-legend"><span class="legend-point"></span> estimada <span class="legend-point own"></span> Nuestro proyecto </p>
+              <p class="chart-legend"><span class="legend-point"></span> Estimados ${manual.length?'<span class="legend-point manual"></span> Conocidos':""} <span class="legend-point own"></span> Nuestro proyecto </p>
             </section>
           </div>
           <div class="simulation-summary">
@@ -351,7 +445,7 @@ export function mount(host,applications){
     $("own-score").textContent=fmt(score);
     $("mean-score").textContent=fmt(average);
     $("cut-score").textContent=cutoff;
-    $("score-population").textContent=n+" solicitudes simuladas";
+    $("score-population").textContent=manual.length?populationLabel(n):n+(n===1?" solicitud simulada":" solicitudes simuladas");
     histogram($("forecast-distribution"),scores,[
       {value:score,label:"Nuestro proyecto",color:"navy"},
       {value:cut,label:"Corte simulado",color:"orange",cut:true}
@@ -362,7 +456,7 @@ export function mount(host,applications){
       chart.insertAdjacentHTML("afterbegin",`<path d="M${x} 27V239" stroke="#68849b" stroke-dasharray="4 5"><title>${label} · ${fmt(v)}</title></path>`);
     }
     $("forecast-distribution").insertAdjacentHTML("afterend",'<p class="small muted">Mínimo de 50 puntos · Corte provisional AEI 2026 de 64 puntos</p>');
-    scatter($("forecast-scatter"),[...sample.map((r,i)=>({...r,name:"Simulada "+(i+1)})),{score,aid,name:"Nuestro proyecto",color:"green"}]);
+    scatter($("forecast-scatter"),[...sample.slice(manual.length).map((r,i)=>({...r,name:"Simulada "+(i+1)})),...manual.map(r=>({...r,color:"orange"})),{score,aid,name:"Nuestro proyecto",color:"green"}]);
     const groups=[
       [["Estructura y dedicación",30],["Personal y recursos",20],["Memoria y competitividad",30],["Transición digital y ecológica",20]],
       [["Memorias e indicadores",40],["Competitividad",15],["Estrategia y prioridades",20],["Transición y cooperación",25]],
@@ -422,7 +516,7 @@ export function mount(host,applications){
     for(const [key,v] of Object.entries({start:lo,end:hi,position:rank}))scale.style.setProperty("--rank-"+key,100*(v-1)/n+"%");
     $("download").onclick=()=>{
       const a=document.createElement("a");
-      a.href=URL.createObjectURL(new Blob(["id,puntuacion,ayuda_estimada_eur\n"+sample.map((p,i)=>[i+1,p.score,p.aid].join(",")).join("\n")],{type:"text/csv"}));
+      a.href=URL.createObjectURL(new Blob(["id,puntuacion,ayuda_estimada_eur,origen\n"+sample.map((p,i)=>[i+1,p.score,p.aid,p.id?"conocido":"estimado"].join(",")).join("\n")],{type:"text/csv"}));
       a.download="AEI-2026-poblacion-estimada.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     };
   }
