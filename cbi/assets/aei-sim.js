@@ -152,6 +152,11 @@ export function mount(host,applications){
   #manual-error:empty{display:none}
   #population-settings{margin:18px 0}
   #population-settings summary{cursor:pointer;font-weight:600;margin-bottom:12px}
+  .choice-set{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 10px}
+  .choice-set button{font:inherit;font-size:12px;padding:5px 8px;background:#fff;border:1px solid #d5dee6;border-radius:5px;color:#365879}
+  .choice-set button[aria-pressed=true]{background:#e5edf3;color:#193a54;border-color:#95adbf}
+  select[hidden]{display:none!important}
+  #project .pair:has(#line){grid-template-columns:1fr}
   </style>
   <dialog id="help-dialog" aria-labelledby="help-title"><h2 id="help-title"></h2><div id="help-body"></div><footer><a target="_blank" rel="noopener" id="basis">Consultar las bases ↗</a><form method="dialog"><button class="source-button">Cerrar</button></form></footer></dialog>
   <div class="sim-heading"><h1>Simulador de solicitud AEI 2026</h1><div class="source-actions"><a class="source-button" target="_blank" rel="noopener" href="https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1462565">Convocatoria ↗</a><a class="source-button" target="_blank" rel="noopener" href="https://www.boe.es/buscar/doc.php?id=BOE-A-2025-16476">Bases ↗</a></div></div>
@@ -163,8 +168,8 @@ export function mount(host,applications){
   </div><div id="conditions"><label id="diff"><input type="checkbox" id="spread"> Amplia difusión de resultados</label>
   <label><input type="checkbox" id="startup"> Participa una empresa emergente certificada</label></div>
   <div id="ageBox"><label>Antigüedad de la AEI<select id="age"><option value="0">Menos de un año</option><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label></div>
-  <div class="step-info-line"><h2>Presupuesto por participante</h2></div><div class="estimate"><span id="costTotal"></span><strong id="aidTotal"></strong></div><div id="partners"></div><details class="small muted"><summary>Cómo se calculan los límites</summary><p>Los extremos mantienen fijos los demás costes. En la línea 2 cada AEI aporta al menos el 10 %. En la línea 3 el mínimo es el 4 % para cada AEI y el 10 % para las demás entidades. Las grandes empresas juntas no pueden superar el 50 %. En innovación con grandes empresas, las pymes asumen al menos el 30 %.</p><p>Si el reparto lo permite, el selector llega hasta el coste que agota la ayuda. Puedes escribir una cifra superior. Cuando no hay mínimo económico expreso, el control empieza en 1 €.</p></details><button class="source-button" id="add">+ Añadir participante</button>
-  <p class="small muted">Se presupone inscripción vigente, vinculación de los socios y cumplimiento documental. Inicio posterior a la solicitud y ejecución de hasta 12 meses desde el día siguiente a la publicación del extracto.</p></section>
+  <div class="step-info-line"><h2>Presupuesto por participante</h2></div><div class="estimate"><span id="costTotal"></span><strong id="aidTotal"></strong></div><div id="partners"></div><button class="source-button" id="add">+ Añadir participante</button>
+  </section>
   <section class="card" hidden><h2>Autoevaluación</h2><div id="sliders"></div><div id="bonus"></div><p class="small muted">La nota es orientativa. Los ejemplos ayudan a justificar la propuesta y no asignan puntos por sí solos.</p></section>
   <section class="card manual-competitors-panel" hidden>
   <h2>Competidores conocidos</h2>
@@ -183,10 +188,39 @@ export function mount(host,applications){
   <p class="small muted" id="rival-count" role="status"></p>
   <div id="manual-competitor-list"></div>
   <p class="small muted">Cada competidor sustituye a una solicitud estimada y conserva su nota e importe en los 350 escenarios. La lista se mantiene hasta que recargues la página.</p>
-  <details id="population-settings"><summary>Ajustes de población</summary>${field("n","Solicitudes competidoras puntuadas",pool.length,1000,1)}${field("budget","Dotación disponible (€)",9000000,100000000,1)}
-  <p>La propuesta provisional de 2026 contiene ${applications.length} expedientes. Se toman ${pool.length} con nota e importe y se excluyen los demás. El corte observado fue de 64 puntos.</p>
-  </details><button class="source-button" id="download">Descargar población estimada (CSV)</button></section>
+  <div id="population-settings"><h3>Ajustes de población</h3>${field("n","Solicitudes competidoras puntuadas",pool.length,1000,1)}${field("budget","Dotación disponible (€)",9000000,100000000,1)}
+  </div></section>
   </div><aside class="assessment-side" id="results" aria-live="polite"></aside></div>`;
+  function showChoices(select){
+    const wrapper=document.createElement("div");
+    wrapper.className="choice-set";
+    wrapper.setAttribute("role","group");
+    wrapper.setAttribute("aria-label",select.getAttribute("aria-label")||select.parentElement.firstChild.textContent.trim());
+    select.hidden=true;
+    const label=select.closest("label");
+    if(label){
+      const group=document.createElement("div");
+      group.id=label.id;
+      label.replaceWith(group);
+      group.append(...label.childNodes);
+    }
+    select.after(wrapper);
+    for(const option of select.options){
+      if(select.disabled && !option.selected)continue;
+      const button=document.createElement("button");
+      button.type="button";
+      button.disabled=select.disabled;
+      button.textContent=option.textContent;
+      button.setAttribute("aria-pressed",option.selected);
+      button.onclick=()=>{
+        select.selectedIndex=option.index;
+        [...wrapper.children].forEach((item,i)=>item.setAttribute("aria-pressed",i===option.index));
+        select.dispatchEvent(new Event("input",{bubbles:true}));
+      };
+      wrapper.append(button);
+    }
+  }
+  root.querySelectorAll("select").forEach(showChoices);
   const tabs=root.querySelectorAll(".input-tabs button");
   tabs.forEach((b,i)=>b.onclick=()=>{
     tabs.forEach((t,j)=>t.setAttribute("aria-selected",i===j));
@@ -309,6 +343,7 @@ export function mount(host,applications){
     el.innerHTML=`<div class="entity"><strong>${first?"Solicitante":"Participante"}</strong><select aria-label="Tipo de entidad" ${first||line()!==2?"disabled":""}><option>AEI</option><option ${!first&&line()===2?"selected":""}>Pequeña</option><option>Mediana</option><option>Grande</option></select>${first?"":'<button type="button">Quitar</button>'}</div><label>Presupuesto elegible (€)<input type="number" required min="1" max="100000000" value="${cost}"></label>`;
     if(!first) el.querySelector("button").onclick=()=>{el.remove();update()};
     $("partners").append(el);
+    showChoices(el.querySelector("select"));
     rangeControl(el.querySelector("input"),100000000,1,"Coste del participante");
   }
   $("add").onclick=()=>{add();update()};
@@ -385,7 +420,6 @@ export function mount(host,applications){
       l===2&&people.reduce((s,p)=>s+(p.kind===3?p.cost:0),0)>total/2?"Las grandes empresas no pueden superar el 50 % del presupuesto.":"";
     $("costTotal").textContent="Coste · "+money(total);
     $("aidTotal").textContent=error?"Ayuda pendiente":"Ayuda · "+money(aid);
-    $("download").disabled=!!error;
     const results=$("results");
     if(error){
       results.innerHTML=`<section class="card"><h2>Revisa la solicitud</h2><p role="alert">${error}</p></section>`;
@@ -438,9 +472,7 @@ export function mount(host,applications){
     <h2>Evaluación de la solicitud</h2>
     <div class="result-metric"><small>PUNTUACIÓN AUTOEVALUADA</small><strong>${fmt(score)} / 100</strong><p>${score<50?"No alcanza el mínimo de 50 puntos.":"Supera o iguala el mínimo de 50 puntos."}</p><div class="meter"><i style="width:${score}%"></i></div></div>
     <div class="result-metric"><small>SUBVENCIÓN MÁXIMA TEÓRICA</small><strong>${money(aid)}</strong><p>Presupuesto elegible de ${money(total)} · Límite de ${money(cap)}</p></div></section>
-    <details class="card"><summary>Cómo se calcula la ayuda y la posición</summary><p>Por intensidad corresponden ${money(raw)}, con un tope de ${money(cap)}. Se simula la petición máxima. En procesos se presupone colaboración efectiva y una participación mínima de las pymes del 30 %. Se asume que las AEI participantes son pymes a efectos de los límites de participación.</p>
-    <p>Las dos tarjetas muestran medianas de 350 escenarios antes de añadir la solicitud. El corte se calcula entre escenarios con al menos un proyecto financiado. Se extraen con reemplazo pares de nota e importe de la propuesta provisional de 2026. Se usa la ayuda evaluada cuando consta y, en su defecto, la solicitada. El gráfico y el CSV muestran la primera muestra. La semilla fija permite comparar cambios.</p>
-    <p>Se descuenta del crédito la ayuda de todas las solicitudes con nota igual o superior a la propia, suponiendo que se presentaron antes. La banda muestra los percentiles 10 y 90. La simulación mide competencia presupuestaria y presupone que se cumplen los restantes requisitos.</p></details>`;
+    `;
     $("forecast-results").innerHTML=`<article><span>Proyectos financiables · mediana</span><strong>${fmt(seats)}</strong></article><article><span>Nota de corte · mediana</span><strong>${cutoff}</strong></article>`;
     $("own-score").textContent=fmt(score);
     $("mean-score").textContent=fmt(average);
@@ -514,11 +546,6 @@ export function mount(host,applications){
     scale.hidden=false;
     scale.setAttribute("aria-label","Puesto mediano "+rank+", intervalo de "+lo+" a "+hi);
     for(const [key,v] of Object.entries({start:lo,end:hi,position:rank}))scale.style.setProperty("--rank-"+key,100*(v-1)/n+"%");
-    $("download").onclick=()=>{
-      const a=document.createElement("a");
-      a.href=URL.createObjectURL(new Blob(["id,puntuacion,ayuda_estimada_eur,origen\n"+sample.map((p,i)=>[i+1,p.score,p.aid,p.id?"conocido":"estimado"].join(",")).join("\n")],{type:"text/csv"}));
-      a.download="AEI-2026-poblacion-estimada.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-    };
   }
   root.addEventListener("input",e=>{if(e.target===$("line")) reset();if(e.target.type==="range"){clearTimeout(timer);timer=setTimeout(update,100)}else update()});
   reset();update();
