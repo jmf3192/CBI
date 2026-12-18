@@ -122,7 +122,6 @@ function renderCallTabs() {
   const root = document.querySelector("#call-tabs"); root.textContent = "";
   root.append(createTab("Agregado", "all", state.view === "all", () => { state.view = "all"; render(); }, "call-tab"));
   root.append(createTab("Transporte, distribución y frío", "sector", state.view === "sector", () => { state.view = "sector"; render(); }, "call-tab"));
-  root.append(createTab("Simular solicitud", "sim", state.view === "sim", () => { state.view = "sim"; render(); }, "call-tab"));
   const calls = [...new Set(state.rows.map((row) => row.convocatoria || String(row.anio_convocatoria)))].sort((a, b) => {
     const yearA = Number.parseInt(a, 10); const yearB = Number.parseInt(b, 10);
     return yearB - yearA || b.localeCompare(a, "es");
@@ -368,12 +367,23 @@ function showSectorProject(row) {
 
 function render() {
   renderCallTabs();
+  const launch = document.querySelector("#launch-sim");
+  const active = state.view === "sim";
+  launch.hidden = false;
+  launch.setAttribute("aria-expanded", String(active));
+  launch.textContent = active ? "← Volver al análisis" : "Simular solicitud ↗";
+  launch.onclick = () => {
+    if (!active) state.previousView = state.view;
+    state.view = active ? state.previousView : "sim";
+    render();
+  };
+  document.querySelector(".call-tabs-wrap").hidden = active;
   const simulator = document.querySelector("#aei-sim");
   simulator.hidden = state.view !== "sim";
   if (!simulator.hidden) {
     document.querySelector("#analysis").hidden = true;
     if (!simulator.shadowRoot) {
-      import("./aei-sim.js").then(({ mount }) => mount(simulator, state.applications))
+      import("./aei-sim.js?v=20261218b").then(({ mount }) => mount(simulator, state.applications))
         .catch(error => { (simulator.shadowRoot || simulator).textContent = error.message; });
     }
     return;

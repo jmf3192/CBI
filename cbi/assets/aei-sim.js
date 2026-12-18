@@ -32,6 +32,49 @@ function simulate(pool,n,budget,score,aid) {
   return {sample,rate:Math.round(wins/350*100),rank:ranks[175],lo:ranks[35],hi:ranks[314]};
 }
 
+function distribution(sample,score,aid,budget){
+  const fmt=v=>v.toLocaleString("es-ES",{maximumFractionDigits:2});
+  const mean=sample.reduce((s,r)=>s+r.score,0)/sample.length;
+  const bins=Array.from({length:20},()=>({count:0,sum:0,funded:0}));
+  const index=v=>Math.min(19,Math.floor(v/5));
+  let spent=0,cut=null;
+  const ranked=[...sample].sort((a,b)=>b.score-a.score);
+  for(const r of ranked){
+    const bin=bins[index(r.score)];
+    bin.count++;
+    bin.sum+=r.aid;
+    if(r.score>=50 && (spent+=r.aid)<=budget){
+      bin.funded++;
+      cut=r.score;
+    }
+  }
+  const marks=[
+    ["Nuestro proyecto",score,"#c65b08"],["Media estimada",mean,"#286aa6"],
+    ["Mínimo",50,"#657384"],["Corte provisional 2026",64,"#803d98"],
+    ["Corte simulado",cut,"#167055"]
+  ];
+  const peak=Math.max(...bins.map(b=>b.count));
+  const nearest=ranked.filter(r=>r.score>=score).slice(-4).concat([{score,aid,own:true}],ranked.filter(r=>r.score<score).slice(0,4));
+  const position=ranked.filter(r=>r.score>=score).length+1;
+  return `<section class="card"><h2>Distribución de puntuaciones</h2>
+  <p class="small muted">${sample.length} competidoras · Primera muestra del escenario · Tramos de 5 puntos</p>
+  <div class="hist"><svg viewBox="0 0 640 265" role="img" aria-label="Número de solicitudes por puntuación, con cinco referencias" font-size="12" fill="#435972">
+  ${[0,.5,1].map(f=>`<path d="M30 ${230-160*f}h580" stroke="#e1e9ef"/><text x="26" text-anchor="end" y="${234-160*f}">${fmt(peak*f)}</text>`).join("")}
+  ${bins.map((b,i)=>{
+    const h=b.count/peak*160;
+    return `<rect x="${32+i*29}" y="${230-h}" width="25" height="${h}" rx="3" fill="${i===index(score)?"#f7b76c":"#a1c5e1"}"><title>${i*5}–${i*5+5} puntos · ${b.count} solicitudes</title></rect>
+    ${b.count?`<text x="${44+i*29}" y="${224-h}" text-anchor="middle">${b.count}</text>`:""}`;
+  }).join("")}
+  ${marks.map(([,v,c],i)=>v===null?"":`<path d="M${30+5.8*v} ${8+i*10}V230" stroke="${c}" stroke-width="2" stroke-dasharray="${i?"4 4":"none"}"/><circle cx="${30+5.8*v}" cy="${8+i*10}" r="4" fill="${c}"/>`).join("")}
+  ${Array.from({length:11},(_,i)=>`<text x="${30+58*i}" y="250" text-anchor="middle">${10*i}</text>`).join("")}</svg>
+  <div class="marks">${marks.map(([label,v,c])=>`<div style="border-color:${c};color:${c}"><b>${v===null?"Sin crédito":fmt(v)}</b>${label}</div>`).join("")}</div>
+  <p class="small muted">El corte simulado es la última nota financiada antes de incorporar tu proyecto. El importe solicitado y el orden de los empates pueden cambiar el resultado.</p>
+  <details open><summary>Solicitudes por tramo</summary><table><thead><tr><th>Puntos</th><th>Solicitudes</th><th>Con crédito</th><th>Ayuda estimada</th></tr></thead><tbody>
+  ${bins.map((b,i)=>b.count||i===index(score)?`<tr class="${i===index(score)?"mine":""}"><td>${i*5}–${i===19?"100":"&lt;"+(i+1)*5}</td><td>${b.count}</td><td>${b.funded}</td><td>${money(b.sum)}</td></tr>`:"").reverse().join("")}</tbody></table></details>
+  <details open><summary>Solicitudes cercanas a tu posición</summary><table><thead><tr><th>Puesto</th><th>Solicitud</th><th>Nota</th><th>Ayuda</th></tr></thead><tbody>
+  ${nearest.map((r,i)=>`<tr class="${r.own?"mine":""}"><td>${position+i-nearest.findIndex(x=>x.own)}</td><td>${r.own?"Nuestro proyecto":"Simulada"}</td><td>${fmt(r.score)}</td><td>${money(r.aid)}</td></tr>`).join("")}</tbody></table></details></div></section>`;
+}
+
 export function mount(host,applications){
   const pool=applications.filter(r=>r.puntuacion && +r.solicitado_eur>0)
     .map(r=>({score:+r.puntuacion,aid:+r.subvencion_columna_fuente_eur||+r.solicitado_eur}));
@@ -50,6 +93,19 @@ export function mount(host,applications){
   .band{height:17px;border-radius:6px;margin:12px 0}svg{width:100%;display:block}
   #results{min-width:0;display:grid;gap:15px}#results>*{margin:0}.heading{flex-wrap:wrap}
   @media(max-width:950px){.request-layout{display:grid;grid-template-columns:1fr}}
+  .quick{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;margin:-6px 0 15px}
+  .quick button,.pair button{background:#edf4fa;border:1px solid #d5e4f0;border-radius:6px;color:#114979;padding:7px;font-size:12px}
+  .quick button:hover{background:#d4e8fb}
+  .quick input{flex:0 0 100%;padding:0}
+  .marks{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:12px 0}
+  .marks div{border-top:3px solid;padding:7px;background:#f7f9fc;font-size:12px}
+  .marks b{display:block;font-size:20px}
+  .hist{overflow:auto}.hist svg{min-width:460px}
+  .hist table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+  .hist td,.hist th{text-align:right;padding:8px;border-bottom:1px solid #e5eaf0}
+  .hist td:first-child,.hist th:first-child{text-align:left}
+  .hist summary{padding:10px 0;font-weight:600}
+  .hist tr.mine{background:#fff1df;color:#874508;font-weight:600}
   </style>
   <div class="heading"><h2>Simulador de solicitud AEI 2026</h2><div class="source-actions"><a class="source-button" target="_blank" rel="noopener" href="https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1462565">Convocatoria ↗</a><a class="source-button" target="_blank" rel="noopener" href="https://www.boe.es/buscar/doc.php?id=BOE-A-2025-16476">Bases ↗</a></div></div>
   <div class="request-layout"><div class="request-main">
@@ -59,7 +115,7 @@ export function mount(host,applications){
   <div id="rd"><label>Actividad<select id="type"><option>Investigación industrial</option><option>Desarrollo experimental</option><option>Innovación en procesos u organización</option></select></label>
   <label id="diff"><input type="checkbox" id="spread"> Amplia difusión de resultados</label>
   <label><input type="checkbox" id="startup"> Participa una empresa emergente certificada</label></div>
-  <div id="ageBox">${field("age","Antigüedad de la AEI en años",2,4)}</div>
+  <div id="ageBox"><label>Antigüedad de la AEI<select id="age"><option value="0">Menos de un año</option><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label></div>
   <h2>Costes subvencionables</h2><p class="small muted">Introduce el coste de cada participante en euros. Se aplica el tipo base a las AEI, sin bonificación por tamaño.</p>
   <div id="partners"></div><button class="source-button" id="add">+ Añadir participante</button>
   <p class="small muted">Se presupone inscripción vigente, vinculación de los socios y cumplimiento documental. Inicio posterior a la solicitud y ejecución de hasta 12 meses desde el día siguiente a la publicación del extracto.</p></section>
@@ -73,6 +129,26 @@ export function mount(host,applications){
     tabs.forEach((t,j)=>t.setAttribute("aria-selected",i===j));
     root.querySelectorAll(".request-main section").forEach((s,j)=>s.hidden=i!==j);
   });
+  function quick(input,values,max,step,label){
+    const box=document.createElement("div");
+    box.className="quick";
+    const slider=document.createElement("input");
+    slider.type="range";slider.min=step;slider.step=step;slider.max=max;
+    slider.setAttribute("aria-label",label);
+    slider.value=input.value;
+    slider.oninput=()=>{input.value=slider.value};
+    input.oninput=()=>{slider.value=input.value};
+    box.append(slider);
+    for(const v of values){
+      const b=document.createElement("button");
+      b.textContent=v>=1e6?v/1e6+" M€":v>=1000?v/1000+" k€":v;
+      b.onclick=()=>{input.value=slider.value=v;update()};
+      box.append(b);
+    }
+    input.parentElement.after(box);
+  }
+  quick($("n"),[100,pool.length,200,250,350],1000,1,"Competidoras");
+  quick($("budget"),[5000000,7000000,9000000,12000000,15000000],30000000,100000,"Crédito disponible");
   const line=()=>$("line").selectedIndex;
   function add(cost=50000){
     const first=!$("partners").children.length;
@@ -81,6 +157,7 @@ export function mount(host,applications){
     el.innerHTML=`<label>Entidad<select ${first||line()!==2?"disabled":""}><option>AEI</option><option ${!first&&line()===2?"selected":""}>Pequeña</option><option>Mediana</option><option>Grande</option></select></label><label>Coste (€) ${first?"":'<button type="button">Quitar</button>'}<input type="number" required min="1" max="100000000" value="${cost}"></label>`;
     if(!first) el.querySelector("button").onclick=()=>{el.remove();update()};
     $("partners").append(el);
+    quick(el.querySelector("input"),[20000,40000,80000,120000,200000],500000,5000,"Coste del participante");
   }
   $("add").onclick=()=>{add();update()};
   function reset(){
@@ -126,16 +203,16 @@ export function mount(host,applications){
     const {sample,rank,rate,lo,hi}=simulate(pool,n,+$("budget").value,score,aid);
     const x=v=>42+v*5.25,y=v=>225-v/250000*205;
     const dots=sample.map(r=>`<circle cx="${x(r.score)}" cy="${y(r.aid)}" r="3.6" fill="#286aa688"><title>${r.score} pts · ${money(r.aid)}</title></circle>`).join("");
-    results.insertAdjacentHTML("beforeend",`<section class="card"><h2>Ayuda y puntuación</h2>
+    results.insertAdjacentHTML("beforeend",`    <div class="simulation-summary"><section class="card probability-card"><div class="probability-ring" style="--probability:${rate};--ring-color:#39846a"><strong>${rate}%</strong></div><div><h2>Probabilidad de aprobación simulada</h2><p class="small muted">${score<50?"Por debajo del mínimo de 50 puntos.":"Frecuencia con crédito suficiente en 350 escenarios."}</p></div></section>
+    <section class="card"><p class="small muted">Posición mediana</p><strong class="rank-value">${rank} de ${n+1}</strong>
+    <div class="band" style="background:linear-gradient(to right,#e8eff5 ${100*(lo-1)/(n+1)}%,#286aa6 0 ${100*hi/(n+1)}%,#e8eff5 0)"></div><span class="small">80 % central · puestos ${lo} a ${hi}</span></section></div>
+${distribution(sample,score,aid,+$("budget").value)}<section class="card"><h2>Ayuda y puntuación</h2>
     <svg viewBox="0 0 590 255" role="img" aria-label="Puntuación horizontal y ayuda vertical en miles de euros" font-size="11" fill="#687483">
     ${[0,50,100,150,200,250].map(v=>`<path d="M42 ${y(v*1000)}h525" stroke="#e5eaf0"/><text x="0" y="${y(v*1000)+4}">${v} k€</text>`).join("")}
     ${[0,20,40,60,80,100].map(v=>`<text x="${x(v)}" text-anchor="middle" y="245">${v}</text>`).join("")}
     <path d="M${x(50)} 15v210" stroke="#889aaa" stroke-dasharray="4 4"/>${dots}
     <circle cx="${x(score)}" cy="${y(aid)}" r="7" stroke="white" stroke-width="2" fill="#d87922"/></svg>
     <p class="small"><b style="color:#286aa6">● ${n} competidoras estimadas</b>　<b style="color:#bf6416">● Nuestro proyecto</b>　┆ Mínimo de 50 puntos</p></section>
-    <div class="simulation-summary"><section class="card probability-card"><div class="probability-ring" style="--probability:${rate};--ring-color:#39846a"><strong>${rate}%</strong></div><div><h2>Probabilidad de aprobación simulada</h2><p class="small muted">${score<50?"Por debajo del mínimo de 50 puntos.":"Frecuencia con crédito suficiente en 350 escenarios."}</p></div></section>
-    <section class="card"><p class="small muted">Posición mediana</p><strong class="rank-value">${rank} de ${n+1}</strong>
-    <div class="band" style="background:linear-gradient(to right,#e8eff5 ${100*(lo-1)/(n+1)}%,#286aa6 0 ${100*hi/(n+1)}%,#e8eff5 0)"></div><span class="small">80 % central · puestos ${lo} a ${hi}</span></section></div>
     <details class="card"><summary>Cómo se calcula la ayuda y la posición</summary><p>Por intensidad corresponden ${money(raw)}, con un tope de ${money(cap)}. Se simula la petición máxima. En procesos se presupone colaboración efectiva y una participación mínima de las pymes del 30 %. Se asume que las AEI participantes son pymes a efectos de los límites de participación.</p>
     <p>Se extraen con reemplazo pares de nota e importe de la propuesta provisional de 2026. Se usa la ayuda evaluada cuando consta y, en su defecto, la solicitada. El gráfico y el CSV muestran la primera muestra. La semilla fija permite comparar cambios.</p>
     <p>Se descuenta del crédito la ayuda de todas las solicitudes con nota igual o superior a la propia, suponiendo que se presentaron antes. La banda muestra los percentiles 10 y 90. La simulación mide competencia presupuestaria y presupone que se cumplen los restantes requisitos.</p></details>`);
