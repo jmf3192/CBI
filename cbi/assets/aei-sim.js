@@ -56,40 +56,57 @@ function costRange(people,i,line,type,cap,rates){
 }
 
 function simulate(pool,n,budget,score,aid,manual) {
-  // Resample complete pairs so aid and scores remain correlated.
-  let seed=2026, wins=0, sample;
-  const ranks=[], seats=[], cuts=[];
-  for(let trial=0;trial<350;trial++){
-    let rank=1, spent=0;
-    const rows=[];
-    for(let i=0;i<n;i++){
+  const repetitions=350;
+  // STEP's illustrative logistic scale. It is not fitted to AEI assessment errors.
+  const scoreScale=5.15;
+  function generator(seed){
+    return ()=>{
       seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-      const row=manual[i]??pool[Math.floor(seed/4294967296*pool.length)];
-      rows.push(row);
-      if(row.score>=score){
-        rank++;
-        if(row.score>=50) spent+=row.aid;
+      return (seed+0.5)/4294967296;
+    };
+  }
+  function population(size,draw){
+    const rows=manual.slice();
+    while(rows.length<size) rows.push(pool[Math.floor(draw()*pool.length)]);
+    return rows;
+  }
+  const sample=population(n,generator(2026));
+  const ranks=[], seats=[], cuts=[], relativeRanks=[];
+  let wins=0;
+  const scenario=generator(2027);
+  for(let trial=0;trial<repetitions;trial++){
+    const draw=generator(Math.floor(scenario()*4294967296));
+    const demand=Math.max(1,manual.length,Math.round(n*(0.75+0.5*scenario())));
+    const rows=population(demand,draw);
+    const u=scenario();
+    const assessed=Math.min(100,Math.max(0,score+scoreScale*Math.log(u/(1-u))));
+    let ahead=0,committed=0;
+    for(const row of rows){
+      // AEI assumes competitors submitted before our application in a tie.
+      if(row.score>=assessed){
+        ahead++;
+        if(row.score>=50) committed+=row.aid;
       }
     }
-    if(!trial) sample=rows.slice();
+    ranks.push(ahead+1);
+    relativeRanks.push(ahead/demand);
+    if(score>=50 && assessed>=50 && committed+aid<=budget) wins++;
     rows.sort((a,b)=>b.score-a.score);
-    let used=0, count=0;
+    let used=0,count=0;
     for(const row of rows){
-      if(row.score<50 || used+row.aid>budget) break;
+      if(row.score<50 || used+row.aid>budget)break;
       used+=row.aid;
       count++;
     }
     seats.push(count);
-    if(count) cuts.push(rows[count-1].score);
-    ranks.push(rank);
-    if(score>=50 && spent+aid<=budget) wins++;
+    if(count)cuts.push(rows[count-1].score);
   }
-  ranks.sort((a,b)=>a-b);
-  const median=values=>{
+  function quantiles(values){
     values.sort((a,b)=>a-b);
-    return values.length ? (values[Math.floor((values.length-1)/2)]+values[Math.floor(values.length/2)])/2 : null;
-  };
-  return {sample,seats:median(seats),cut:median(cuts),rate:Math.round(wins/350*100),rank:Math.round((ranks[174]+ranks[175])/2),lo:ranks[35],hi:ranks[314]};
+    return [0.1,0.5,0.9].map(p=>values.length?values[Math.round((values.length-1)*p)]:null);
+  }
+  const [lo,rank,hi]=quantiles(ranks);
+  return {sample,seats:quantiles(seats)[1],cut:quantiles(cuts)[1],rate:Math.round(wins/repetitions*100),rank,lo,hi,relative:quantiles(relativeRanks)};
 }
 
 export function mount(host,applications){
@@ -426,7 +443,7 @@ export function mount(host,applications){
       return;
     }
     const n=+$("n").value;
-    const {sample,rank,rate,lo,hi,seats,cut}=simulate(pool,n,+$("budget").value,score,aid,manual);
+    const {sample,rank,rate,lo,hi,seats,cut,relative}=simulate(pool,n,+$("budget").value,score,aid,manual);
     const scores=sample.map(r=>r.score);
     const average=scores.reduce((a,b)=>a+b,0)/n;
     const cutoff=cut===null?"—":fmt(cut);
@@ -539,13 +556,13 @@ export function mount(host,applications){
     ring.addEventListener("focusout",event=>{if(!ring.contains(event.relatedTarget))clearSector()});
     $("step-prob").textContent=rate+" %";
     $("step-prob-ring").style.setProperty("--step-probability",rate+"%");
-    $("step-prob-note").textContent=score<50?"Por debajo del mínimo de 50 puntos.":"Frecuencia de financiación en 350 escenarios.";
-    $("step-rank").textContent=rank+" de "+(n+1);
+    $("step-prob-note").textContent=score<50?"Por debajo del mínimo de 50 puntos.":"350 escenarios con demanda variable (±25 %) y valoración incierta. El 80 % central de las valoraciones se desvía hasta unos 11 puntos de la autoevaluación. Supuestos ilustrativos de Interconecta.";
+    $("step-rank").textContent="Puesto "+rank;
     $("step-rank-range").textContent="80 % central · "+lo+"–"+hi;
     const scale=$("step-rank-scale");
     scale.hidden=false;
     scale.setAttribute("aria-label","Puesto mediano "+rank+", intervalo de "+lo+" a "+hi);
-    for(const [key,v] of Object.entries({start:lo,end:hi,position:rank}))scale.style.setProperty("--rank-"+key,100*(v-1)/n+"%");
+    for(const [key,v] of Object.entries({start:relative[0],end:relative[2],position:relative[1]}))scale.style.setProperty("--rank-"+key,100*v+"%");
   }
   root.addEventListener("input",e=>{if(e.target===$("line")) reset();if(e.target.type==="range"){clearTimeout(timer);timer=setTimeout(update,100)}else update()});
   reset();update();

@@ -386,7 +386,7 @@ function render() {
   if (!simulator.hidden) {
     document.querySelector("#analysis").hidden = true;
     if (!simulator.shadowRoot) {
-      import("./aei-sim.js?v=20261218h").then(({ mount }) => mount(simulator, state.applications))
+      import("./aei-sim.js?v=20261219a").then(({ mount }) => mount(simulator, state.applications))
         .catch(error => { (simulator.shadowRoot || simulator).textContent = error.message; });
     }
     return;
